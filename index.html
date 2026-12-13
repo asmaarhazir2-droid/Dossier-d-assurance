@@ -1,0 +1,1617 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dossiers assistance</title>
+<script>
+/* Configuration Firebase : remplacez les valeurs ci-dessous (console Firebase > Paramètres du projet > Vos applications).
+   Cette clé web est publique : la protection des données vient uniquement des règles Firestore (onglet Aide). */
+const firebaseConfig = {
+  apiKey: 'AIzaSyC396TXX1NzGh1GjeOkyygmNZpnKm-BtAI',
+  authDomain: 'dossier-d-assurance.firebaseapp.com',
+  projectId: 'dossier-d-assurance',
+  storageBucket: 'dossier-d-assurance.firebasestorage.app',
+  messagingSenderId: '27196521502',
+  appId: '1:27196521502:web:4c9a191ba1751366f0820f'
+};
+</script>
+<style>
+:root{
+  --navy:#002857; --orange:#FF7514; --bg:#F1F5FB; --ink:#0E1E38; --muted:#475A78;
+  --line:#D3DCEA; --white:#fff; --radius:10px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;overflow-x:hidden}
+h1,h2,h3,p{margin:0}
+.top{background:var(--navy);color:#fff;border-bottom:5px solid var(--orange)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;justify-content:space-between;padding:16px 20px}
+.top h1{font-size:1.6rem;letter-spacing:.2px}
+.privacy{font-size:.95rem;color:#fff}
+.privacy b{color:var(--orange)}
+.wrap{max-width:1180px;margin:0 auto}
+main.wrap{padding:20px 16px 48px}
+section.zone{background:var(--white);border:1px solid var(--line);border-top:4px solid var(--orange);border-radius:var(--radius);padding:18px;margin-bottom:22px}
+.zone>h2{display:flex;align-items:center;gap:10px;color:var(--navy);font-size:1.3rem;margin-bottom:6px}
+.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--orange);color:var(--navy);font-weight:800;flex:none}
+.hint{color:var(--muted);font-size:.93rem;margin-bottom:12px}
+.card{background:#fff;border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:var(--radius);padding:14px;margin-top:14px;min-width:0}
+.card-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.card-head h3{color:var(--navy);font-size:1.15rem;border-bottom:3px solid var(--orange);padding-bottom:2px;overflow-wrap:anywhere}
+label{display:block;font-size:.85rem;font-weight:600;color:var(--navy);margin-bottom:3px}
+input[type=text],textarea,select{width:100%;font:inherit;color:var(--ink);background:#fff;border:1.5px solid #9FB0CB;border-radius:8px;padding:8px 10px;min-width:0}
+textarea{resize:vertical}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.f{min-width:0}
+.f.wide{grid-column:span 3}
+button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;border:2px solid var(--navy);background:var(--navy);color:#fff;padding:9px 14px;min-height:42px}
+button:hover{filter:brightness(1.15)}
+.btn-accent{background:var(--orange);border-color:var(--orange);color:var(--navy)}
+.btn-accent:hover{filter:brightness(.95)}
+.btn-ghost{background:#fff;color:var(--navy)}
+.btn-danger{background:#fff;color:#9B1C1C;border-color:#9B1C1C}
+.btn-small{padding:5px 10px;min-height:34px;font-size:.88rem}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px;box-shadow:0 0 0 5px var(--navy)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.badge-ex{display:inline-block;background:var(--orange);color:var(--navy);font-weight:800;font-size:.75rem;padding:2px 8px;border-radius:99px;text-transform:uppercase;margin-left:6px}
+.dropzone{border:2.5px dashed var(--navy);border-radius:var(--radius);padding:22px;text-align:center;background:#F7FAFF;color:var(--navy);cursor:pointer}
+.dropzone.over,[data-drop].over{border-color:var(--orange);background:#FFF1E6;outline:3px solid var(--orange)}
+.dropzone strong{display:block;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.tile{margin:0;border:1px solid var(--line);border-radius:8px;padding:6px;background:#fff;display:flex;flex-direction:column;gap:5px;min-width:0}
+.tile .thumb{padding:0;border:0;background:#EAF0F9;min-height:0;height:120px;display:grid;place-items:center;border-radius:6px;overflow:hidden;width:100%}
+.tile .thumb img{max-width:100%;max-height:100%;display:block}
+.tile .name{font-size:.75rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .btns{display:flex;gap:4px;flex-wrap:wrap}
+.tile .btns button{flex:1;padding:3px 4px;min-height:32px;font-size:.8rem}
+.tile select{padding:5px 6px;font-size:.82rem}
+.tag{font-size:.75rem;font-weight:700;border-radius:99px;padding:1px 8px;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag.ok{background:var(--navy);color:#fff}.tag.no{background:var(--orange);color:var(--navy)}
+.note{font-size:.78rem;color:#8A2E00;background:#FFF1E6;border-radius:6px;padding:4px 6px}
+.pill{display:inline-block;font-weight:700;font-size:.82rem;border-radius:99px;padding:3px 12px;white-space:nowrap}
+.pill.warn{background:var(--orange);color:var(--navy)}.pill.done{background:var(--navy);color:#fff}
+.info{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.zonebox{border:2px dashed var(--line);border-radius:var(--radius);padding:10px;margin-top:10px;min-height:60px}
+.zonebox .grid{margin-top:0}
+.empty{color:var(--muted);font-style:italic;font-size:.9rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:12px;background:#F1F5FB;border-radius:var(--radius);border:1px solid var(--line)}
+.toolbar .f{min-width:200px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+[hidden]{display:none!important}
+.stepper{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stepper button{width:100%;background:#fff;color:var(--navy);border-color:var(--line);display:flex;align-items:center;justify-content:center;gap:8px;font-size:.92rem;padding:8px 6px}
+.stepper button .num{width:26px;height:26px;background:var(--line);font-size:.85rem}
+.stepper button.active{border-color:var(--orange);background:#FFF1E6}
+.stepper button.active .num{background:var(--orange)}
+.stepper button.done .num{background:var(--navy);color:#fff}
+.stepnav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:22px;padding-top:14px;border-top:3px solid var(--orange)}
+.stepnav .acts{display:flex;gap:8px;flex-wrap:wrap}
+.stepnav>button.btn-accent{font-size:1.05rem;padding:11px 20px}
+@media (max-width:560px){.stepper button{flex-direction:column;gap:2px;font-size:.75rem}.stepnav>button{flex:1}}
+.tab{background:transparent;border-color:#fff;color:#fff;min-height:38px}
+.tab.active{background:var(--orange);border-color:var(--orange);color:var(--navy)}
+.file{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.file .meta{min-width:0;overflow-wrap:anywhere}
+.file .acts{display:flex;gap:6px;flex-wrap:wrap}
+#notice{padding:10px 12px;border-radius:8px;display:none;font-weight:500;overflow-wrap:anywhere}
+#notice.show{display:block}
+#notice.info{background:#E3ECFA;color:var(--navy);border-left:5px solid var(--navy)}
+#notice.error{background:#FDEBE7;color:#8A1C0C;border-left:5px solid #C62828}
+#notice.ok{background:#E8F5EC;color:#14532D;border-left:5px solid #2E7D32}
+#progress{display:none;margin-top:12px}
+#progress.show{display:block}
+.bar{height:14px;background:#DCE5F3;border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--orange);transition:width .2s}
+dialog{border:0;border-radius:var(--radius);padding:12px;max-width:96vw;max-height:96vh;width:min(1000px,96vw)}
+dialog::backdrop{background:rgba(0,40,87,.7)}
+dialog img{display:block;max-width:100%;max-height:72vh;margin:10px auto 0;object-fit:contain}
+.zbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 16px 28px}
+body:not(.authed) #appShell{display:none}
+body.authed #login{display:none}
+body.localmode .cloud-only{display:none!important}
+.loginwrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--navy)}
+.logincard{background:#fff;border-radius:var(--radius);border-top:6px solid var(--orange);padding:24px;width:min(420px,100%);display:grid;gap:12px}
+.logincard h1{color:var(--navy);font-size:1.5rem}
+.userbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.9rem;overflow-wrap:anywhere}
+.userbar button{background:transparent;border-color:#fff;color:#fff;padding:5px 10px;min-height:34px;font-size:.88rem}
+.syncbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:var(--radius);padding:8px 12px;margin-bottom:14px}
+.syncbar label{display:flex;gap:6px;align-items:center;margin:0;font-weight:500}
+#syncState{white-space:normal}
+.pill.err{background:#C62828;color:#fff}
+.confirm{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;background:#FFF1E6;border:1px solid #FF7514;border-radius:8px;padding:6px 8px;font-size:.9rem}
+pre.code{background:#0E1E38;color:#E8EEF8;padding:12px;border-radius:8px;overflow:auto;font-size:.82rem;margin:6px 0 14px;max-width:100%}
+.help h3{color:var(--navy);margin-top:18px}
+.help ol li{margin-bottom:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:700px){
+  .fields{grid-template-columns:1fr 1fr}.f.wide{grid-column:span 2}
+  .top h1{font-size:1.35rem}
+}
+@media (max-width:460px){
+  .fields{grid-template-columns:1fr}.f.wide{grid-column:span 1}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  section.zone{padding:12px}
+  .toolbar .f{min-width:100%}.toolbar button{width:100%}
+}
+</style>
+</head>
+<body>
+<div id="login" class="loginwrap">
+  <div class="logincard">
+    <h1>Dossiers assistance</h1>
+    <p id="lgLoading" class="info">Chargement…</p>
+    <form id="lgForm" novalidate hidden style="display:grid;gap:12px">
+      <p class="hint" style="margin:0">Connectez-vous pour accéder à vos dossiers.</p>
+      <div><label for="lgEmail">Adresse e-mail</label><input type="text" inputmode="email" id="lgEmail" autocomplete="username" autocapitalize="off"></div>
+      <div><label for="lgPwd">Mot de passe</label><input type="password" id="lgPwd" autocomplete="current-password"></div>
+      <div id="lgErr" class="note" role="alert" hidden></div>
+      <button type="submit" class="btn-accent" id="lgBtn">Se connecter</button>
+    </form>
+    <div id="lgMsg" class="note" role="alert" hidden></div>
+    <button type="button" class="btn-ghost" id="lgLocal" data-action="local-mode" hidden>Continuer en mode local (sans sauvegarde en ligne)</button>
+  </div>
+</div>
+<div id="appShell">
+<header class="top">
+  <div class="wrap">
+    <h1>Dossiers assistance</h1>
+    <div class="userbar cloud-only"><span id="userEmail"></span><button type="button" data-action="logout">Se déconnecter</button></div>
+    <p class="privacy" id="privacyTxt">🔒 <b>Vos fichiers restent sur votre appareil.</b> Aucune donnée n’est envoyée à un serveur.</p>
+    <nav class="tabs" aria-label="Navigation">
+      <button type="button" class="tab active" data-action="view-work" id="tabWork" aria-current="page">Travail en cours</button>
+      <button type="button" class="tab cloud-only" data-action="view-cloud" id="tabCloud">☁ Dossiers en ligne</button>
+      <button type="button" class="tab" data-action="view-archive" id="tabArch">📁 PDF sur l’appareil</button>
+      <button type="button" class="tab" data-action="view-help" id="tabHelp">Aide</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap" style="padding:12px 16px 0"><div id="notice" role="status" aria-live="polite"></div>
+  <div id="progress" aria-live="polite">
+    <div id="progLabel" class="info"></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progBar"><i></i></div>
+  </div></div>
+
+<main class="wrap" id="archive" hidden>
+  <section class="zone" aria-labelledby="hArch">
+    <h2 id="hArch">PDF enregistrés sur cet appareil</h2>
+    <p class="hint">Ces PDF sont conservés dans ce navigateur (sur votre appareil), classés par date d’enregistrement.</p>
+    <div id="archCrumb" class="row" style="margin-top:0"></div>
+    <div id="archList"></div>
+  </section>
+</main>
+
+<main class="wrap" id="cloud" hidden>
+  <section class="zone" aria-labelledby="hCloud">
+    <h2 id="hCloud">Dossiers en ligne</h2>
+    <p class="hint">Vos dossiers enregistrés dans votre espace privé. « Rouvrir » les charge dans le travail en cours pour corriger les champs, déplacer ou retirer des images et régénérer le PDF.</p>
+    <label for="cloudSearch">Rechercher par référence ou immatriculation</label>
+    <input type="text" id="cloudSearch" autocomplete="off" placeholder="ex. DA26 251298 ou 58027-D-08">
+    <div id="cloudList"></div>
+  </section>
+</main>
+
+<main class="wrap help" id="help" hidden>
+  <section class="zone" aria-labelledby="hHelp">
+    <h2 id="hHelp">Aide : mise en place de Firebase</h2>
+    <ol>
+      <li>Créez un projet dans la <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console Firebase</a>, ajoutez une application Web (&lt;/&gt;) et copiez l’objet <code>firebaseConfig</code> en haut du fichier <code>index.html</code>.</li>
+      <li>Authentication &gt; Méthode de connexion : activez « E-mail/Mot de passe », puis créez les utilisateurs (onglet Users).</li>
+      <li>Firestore Database : créez la base en mode production, puis onglet Règles : collez les règles Firestore ci-dessous et publiez.</li>
+      <li>Firestore Database : créez la base en mode production, puis onglet Règles : collez les règles Firestore ci-dessous et publiez. Les photos sont enregistrées dans Firestore : Cloud Storage n’est pas utilisé.</li>
+      <li>Authentication &gt; Paramètres &gt; Domaines autorisés : ajoutez le domaine où le site est hébergé (localhost est déjà autorisé).</li>
+      <li>Hébergez le site en HTTPS (Firebase Hosting ou autre) et testez avec deux comptes : chacun ne doit voir que ses propres dossiers. La connexion ne fonctionne pas depuis un fichier ouvert directement (file://).</li>
+    </ol>
+    <h3>Règles Firestore (firestore.rules)</h3>
+    <div class="row" style="margin-top:0"><button type="button" class="btn-small" data-action="copy" data-target="rulesFs">Copier</button></div>
+<pre class="code" id="rulesFs">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function connecte() { return request.auth != null; }
+    function proprietaire() { return connecte() &amp;&amp; resource.data.ownerUid == request.auth.uid; }
+
+    match /dossiers/{id} {
+      allow read: if proprietaire();
+      allow create: if connecte()
+        &amp;&amp; request.resource.data.ownerUid == request.auth.uid
+        &amp;&amp; request.resource.data.ref is string
+        &amp;&amp; request.resource.data.ref.size() &gt; 0
+        &amp;&amp; request.resource.data.ref.size() &lt; 60;
+      allow update: if proprietaire()
+        &amp;&amp; request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if proprietaire();
+
+      match /images/{idImage} {
+        allow read: if proprietaire();
+        allow create: if connecte()
+          &amp;&amp; request.resource.data.ownerUid == request.auth.uid
+          &amp;&amp; request.resource.data.data is string
+          &amp;&amp; request.resource.data.data.size() &lt; 900000;
+        allow update: if proprietaire()
+          &amp;&amp; request.resource.data.ownerUid == resource.data.ownerUid
+          &amp;&amp; request.resource.data.data is string
+          &amp;&amp; request.resource.data.data.size() &lt; 900000;
+        allow delete: if proprietaire();
+      }
+    }
+  }
+}</pre>
+    <p class="hint">Aucune clé secrète ni compte de service n’est utilisé dans cette page. Les photos sont stockées dans Firestore (sous-collection <code>images</code> de chaque dossier), compressées (JPEG, 1200 px max) et lisibles uniquement par leur propriétaire. Les PDF ne sont pas stockés : ils sont régénérés à la demande.</p>
+  </section>
+</main>
+
+<main class="wrap" id="work">
+
+  <div class="syncbar cloud-only">
+    <span class="pill done" id="syncState" role="status" aria-live="polite">☁ Enregistré</span>
+    <button type="button" class="btn-accent btn-small" data-action="cloud-save">☁ Enregistrer</button>
+  </div>
+
+  <ol class="stepper" aria-label="Étapes">
+    <li><button type="button" data-action="goto" data-step="1" id="st1"><span class="num">1</span> Messages</button></li>
+    <li><button type="button" data-action="goto" data-step="2" id="st2"><span class="num">2</span> Photos</button></li>
+    <li><button type="button" data-action="goto" data-step="3" id="st3"><span class="num">3</span> Rapprochement</button></li>
+    <li><button type="button" data-action="goto" data-step="4" id="st4"><span class="num">4</span> PDF</button></li>
+  </ol>
+
+  <!-- 1. MESSAGES -->
+  <section class="zone" aria-labelledby="h1z" id="zone-messages" data-step="1">
+    <h2 id="h1z"><span class="num">1</span> Étape 1 sur 4 — Messages</h2>
+    <p class="hint">Collez plusieurs messages d’un coup : un nouveau dossier commence à chaque référence détectée, après « // » ou après une ligne vide.</p>
+    <label for="bulk">Messages à découper <span class="badge-ex" id="exBadge">exemple</span></label>
+    <textarea id="bulk" rows="12" spellcheck="false" placeholder="Collez ici vos messages…"></textarea>
+    <p class="hint" id="exHint" style="margin-top:6px">Ceci est un texte d’exemple : remplacez-le par vos messages, ou cliquez sur « Découper » pour l’essayer.</p>
+    <div class="row">
+      <button class="btn-accent" data-action="split" type="button">Découper en dossiers</button>
+      <button class="btn-ghost" data-action="clear-bulk" type="button">Vider le champ</button>
+      <button class="btn-ghost" data-action="add-message" type="button">+ Ajouter un message</button>
+    </div>
+    <div id="msgList" aria-live="polite"></div>
+    <div class="stepnav"><span></span><button type="button" class="btn-accent" data-action="next">Suivant : les photos →</button></div>
+  </section>
+
+  <!-- 2. PHOTOS -->
+  <section class="zone" aria-labelledby="h2z" id="zone-photos" data-step="2" hidden>
+    <h2 id="h2z"><span class="num">2</span> Étape 2 sur 4 — Photos</h2>
+    <p class="hint">Cartes grises (recto et verso) et attestations d’assurance. L’orientation EXIF est corrigée automatiquement ; utilisez la rotation pour les photos prises de travers.</p>
+    <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Déposer ou choisir des photos">
+      <strong>Glissez-déposez vos photos ici</strong>
+      <span>ou cliquez pour choisir des fichiers (20 à 60 images à la fois)</span>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" multiple class="sr-only" tabindex="-1" aria-hidden="true">
+    <input type="file" id="camInput" accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true">
+    <div class="row">
+      <button class="btn-accent" data-action="pick-files" type="button">Choisir des photos</button>
+      <button class="btn-ghost" data-action="pick-camera" type="button">📷 Prendre une photo</button>
+      <button class="btn-danger" data-action="clear-photos" type="button">Retirer toutes les photos</button>
+      <span class="info" id="photoCount"></span>
+    </div>
+    <div id="photoGrid" class="grid" aria-label="Photos importées"></div>
+    <div class="stepnav"><button type="button" class="btn-ghost" data-action="prev">← Précédent</button><button type="button" class="btn-accent" data-action="next">Suivant : rapprochement →</button></div>
+  </section>
+
+  <!-- 3. RAPPROCHEMENT -->
+  <section class="zone" aria-labelledby="h3z" id="zone-dossiers" data-step="3" hidden>
+    <h2 id="h3z"><span class="num">3</span> Étape 3 sur 4 — Rapprochement photos ↔ dossiers</h2>
+    <p class="hint">Cliquez sur « Lancer l’OCR » : chaque photo est rattachée au dossier correspondant grâce à l’immatriculation. Vérifiez ensuite le résultat et corrigez à la main si besoin.</p>
+    <div class="toolbar">
+      <button class="btn-accent" data-action="ocr" id="btnOcr" type="button">Lancer l’OCR et rapprocher</button>
+      <button class="btn-ghost" data-action="cancel-ocr" id="btnCancel" type="button" hidden>Arrêter</button>
+      <button class="btn-ghost" data-action="rematch" type="button" title="Relance le rapprochement sur le texte déjà lu, sans refaire l’OCR">Rapprocher à nouveau</button>
+      <div class="f">
+        <label for="sort">Tri des dossiers</label>
+        <select id="sort"><option value="input">Ordre de saisie</option><option value="ref">Numéro de référence croissant</option></select>
+      </div>
+    </div>
+
+    <div id="dossierList"></div>
+
+    <h3 style="margin-top:22px;color:var(--navy)">Images non rattachées</h3>
+    <p class="hint">Glissez une image vers un dossier, ou choisissez le dossier dans la liste.</p>
+    <div id="unattached" class="zonebox" data-drop="none"></div>
+    <div class="stepnav"><button type="button" class="btn-ghost" data-action="prev">← Précédent</button><button type="button" class="btn-accent" data-action="next">Suivant : générer les PDF →</button></div>
+  </section>
+
+  <!-- 4. PDF -->
+  <section class="zone" aria-labelledby="h4z" id="zone-pdf" data-step="4" hidden>
+    <h2 id="h4z"><span class="num">4</span> Étape 4 sur 4 — Générer les PDF</h2>
+    <p class="hint">Téléchargez les PDF, puis enregistrez les PDF sur cet appareil (tout dossier ayant au moins une image, même s’il est « à vérifier »). Ensuite, commencez un nouveau lot.</p>
+    <div id="finalList"></div>
+    <div class="row">
+      <button type="button" data-action="gen-zip">Tout générer (ZIP)</button>
+      <button type="button" data-action="gen-merged">PDF unique fusionné</button>
+      <button type="button" class="btn-accent" data-action="save-complete">💾 Enregistrer les PDF sur cet appareil</button>
+    </div>
+    <div class="stepnav"><button type="button" class="btn-ghost" data-action="prev">← Précédent</button>
+      <span class="acts"><button type="button" class="btn-danger" data-action="clear-all">Tout effacer</button>
+      <button type="button" data-action="new-batch">Nouveau lot (vider la page)</button></span></div>
+  </section>
+</main>
+<footer>Dossiers assistance — les PDF sont générés dans votre navigateur.</footer>
+</div>
+
+<dialog id="zoom" aria-label="Aperçu de l’image">
+  <div class="zbar">
+    <button type="button" data-action="zoom-left">↺ Rotation 90° gauche</button>
+    <button type="button" data-action="zoom-right">Rotation 90° droite ↻</button>
+    <button type="button" class="btn-accent" data-action="zoom-close">Fermer</button>
+  </div>
+  <img id="zoomImg" alt="Image agrandie">
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+'use strict';
+/* ====================== Constantes & état ====================== */
+const STORE_KEY = 'dossiers-assistance-v1';
+const EXAMPLE = `1 Maroc
+DA.26.250459
+06 61 08 28 19
+Tucson 58027-D-08
+Lieu : ENSEM
+destination HyUNDAi Bouskoura
+//M26 12 05684 ALD G
+ALDSTANDARD ALDSTANDARD 0608859044
+Tel appelant: 0608859044
+RENAULT EXPRESS WW595324
+Lieu: DEPOT ALD LISSASFA
+Destination: BAB DOKALA AIN SEBAA
+//M26 12 06093 F12 G
+EL KOSS AYMEN 0664080726
+Tel appelant: 0664080726
+PEUGEOT AUTRE 54573D26
+Lieu: TAMARIS
+Destination: oulfa
+PEC (RMAA)://Maroc assistance
+DA26 251298
+Tel 0688400717
+20720-A-73
+Maarif >> Maarif`;
+const KINDS = { cg: 'Carte grise', cgv: 'Carte grise (verso)', att: "Attestation d'assurance", doc: 'Document' };
+const KIND_ORDER = ['cg', 'cgv', 'att', 'doc'];
+
+const state = { dossiers: [], images: [], sort: 'input' };
+let busy = false, cancelFlag = false;
+let cloudHook = null, pendingDel = null;
+
+const $ = (s, r = document) => r.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+/* ====================== Messages ====================== */
+function notify(text, type = 'info') {
+  const n = $('#notice');
+  n.textContent = text;
+  n.className = 'show ' + type;
+  n.setAttribute('role', type === 'error' ? 'alert' : 'status');
+}
+function clearNotice() { $('#notice').className = ''; }
+
+/* ====================== Persistance ====================== */
+let saveTimer = null;
+function saveState() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      const bulk = $('#bulk').value;
+      const base = state.dossiers.map(d => ({ id: d.id, raw: d.raw, ref: d.ref, plate: d.plate, phone: d.phone, vehicle: d.vehicle, lieu: d.lieu, dest: d.dest, pec: d.pec }));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ dossiers: base, sort: state.sort, bulk }));
+    } catch (e) { /* stockage indisponible : on continue sans sauvegarde */ }
+  }, 250);
+  if (cloudHook) cloudHook();
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      state.dossiers = Array.isArray(s.dossiers) ? s.dossiers : [];
+      state.sort = s.sort === 'ref' ? 'ref' : 'input';
+      return typeof s.bulk === 'string' ? s.bulk : '';
+    }
+  } catch (e) { /* ignoré */ }
+  return EXAMPLE;
+}
+
+/* ====================== Extraction ====================== */
+const REF_RE = /\b(?:[Dd][Aa][.\- \t]?\d{2}[.\- \t]?\d{5,6}|[Mm]\d{2}[ .]?\d{2}[ .]?\d{5}(?:[ \t]+[A-Z]{1,4}\d{0,3}){0,2})(?!\d)/;
+const PHONE_RE = /(?:\+?212|\b0)[\s.-]?[567](?:[\s.-]?\d){8}(?!\d)/;
+const PLATE_RE = /(?:^|[^\d])(\d{1,6})\s*[-–—]?\s*([A-Za-z])\s*[-–—]?\s*(\d{1,2})(?!\d)/;
+const WW_RE = /\bWW\s?-?\s?(\d{3,6})\b/i;
+const BRANDS = /\b(renault|peugeot|citro[eë]n|dacia|hyundai|kia|toyota|fiat|ford|volkswagen|vw|mercedes|bmw|audi|opel|nissan|seat|skoda|suzuki|mazda|honda|chevrolet|jeep|mitsubishi|isuzu|iveco|land ?rover|volvo|ssangyong|tesla|chery|geely|byd|jac|haval|yamaha|piaggio)\b/i;
+
+function normRef(r) {
+  r = r.trim().replace(/\s+/g, ' ');
+  let m = r.match(/^da[.\- ]?(\d{2})[.\- ]?(\d{5,6})$/i);
+  if (m) return `DA${m[1]} ${m[2]}`;
+  m = r.match(/^m(\d{2})[ .]?(\d{2})[ .]?(\d{5})(.*)$/i);
+  if (m) return `M${m[1]} ${m[2]} ${m[3]}${m[4].trim() ? ' ' + m[4].trim().toUpperCase() : ''}`;
+  return r.toUpperCase();
+}
+
+function splitMessages(text) {
+  text = text.replace(/\r/g, '').replace(/(^|[^:])\/\//g, '$1\n\u0001\n');
+  const out = []; let cur = [], hasRef = false;
+  const flush = () => { const t = cur.join('\n').trim(); if (t) out.push(t); cur = []; hasRef = false; };
+  for (const line of text.split('\n')) {
+    if (line.includes('\u0001') || !line.trim()) { flush(); continue; }
+    const has = REF_RE.test(line);
+    if (has && hasRef) flush();
+    cur.push(line);
+    if (has) hasRef = true;
+  }
+  flush();
+  return out;
+}
+
+function fmtPhone(s) {
+  let d = s.replace(/\D/g, '');
+  if (d.startsWith('212')) d = '0' + d.slice(3);
+  return d.replace(/(\d{2})(?=\d)/g, '$1 ').trim();
+}
+
+function parseMessage(raw) {
+  const d = { ref: '', plate: '', phone: '', vehicle: '', lieu: '', dest: '', pec: '' };
+  let t = raw;
+  const rm = t.match(REF_RE);
+  if (rm) { d.ref = normRef(rm[0]); t = t.replace(rm[0], ' '); }
+  let lines = t.split('\n').map(l => l.trim()).filter(Boolean);
+  const rest = [];
+  for (const l of lines) {
+    let m;
+    if ((m = l.match(/^lieu\s*[:：\-]?\s*(.*)$/i))) { d.lieu = m[1].trim(); continue; }
+    if ((m = l.match(/^destination\s*[:：\-]?\s*(.*)$/i))) { d.dest = m[1].trim(); continue; }
+    if ((m = l.match(/\bPEC\b\s*(.*)$/i))) { d.pec = m[1].replace(/:\/\//g, ' ').replace(/^[\s:]+/, '').replace(/\s+/g, ' ').trim(); continue; }
+    rest.push(l);
+  }
+  // téléphone
+  for (let i = 0; i < rest.length; i++) {
+    const m = rest[i].match(PHONE_RE);
+    if (m) { if (!d.phone) d.phone = fmtPhone(m[0]); rest[i] = rest[i].replace(m[0], ' ').trim(); }
+  }
+  let cand = rest.filter(l => l && !/^t[eé]l\b/i.test(l));
+  // trajet "A >> B"
+  if (!d.lieu && !d.dest) {
+    const idx = cand.findIndex(l => /(>>|->|→|=>|»)/.test(l));
+    if (idx >= 0) {
+      const m = cand[idx].match(/^(.+?)\s*(?:>>|->|→|=>|»)\s*(.+)$/);
+      if (m) { d.lieu = m[1].trim(); d.dest = m[2].trim(); }
+      cand.splice(idx, 1);
+    }
+  }
+  // immatriculation
+  let plateLine = -1, plateStr = '';
+  for (let i = 0; i < cand.length; i++) {
+    const m = cand[i].match(PLATE_RE);
+    if (m) { d.plate = `${m[1]}-${m[2].toUpperCase()}-${m[3]}`; plateLine = i; plateStr = m[0].replace(/^\D/, ''); break; }
+  }
+  if (!d.plate) {
+    for (let i = 0; i < cand.length; i++) {
+      const m = cand[i].match(WW_RE);
+      if (m) { d.plate = 'WW' + m[1]; plateLine = i; plateStr = m[0]; break; }
+    }
+  }
+  // véhicule
+  const clean = s => s.replace(/\S*\d{3,}\S*/g, ' ').replace(/[|,;:()]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (plateLine >= 0) {
+    const rem = clean(cand[plateLine].replace(plateStr, ' '));
+    if (/[A-Za-zÀ-ÿ]{3,}/.test(rem)) d.vehicle = rem;
+  }
+  if (!d.vehicle) {
+    for (const l of cand) {
+      if (BRANDS.test(l)) { const rem = clean(l); if (rem) { d.vehicle = rem; break; } }
+    }
+  }
+  return d;
+}
+
+function newDossier(raw = '') {
+  return Object.assign({ id: uid(), raw }, parseMessage(raw));
+}
+
+/* ====================== Immatriculation : normalisation & recherche ====================== */
+const AR = { 'أ': 'A', 'إ': 'A', 'آ': 'A', 'ا': 'A', 'ب': 'B', 'ج': 'J', 'د': 'D', 'ه': 'H', 'و': 'W', 'ط': 'T', 'ي': 'Y', 'ى': 'Y', 'ك': 'K', 'ل': 'L', 'م': 'M', 'ن': 'N' };
+const mapAr = s => String(s).replace(/[\u0600-\u06FF]/g, c => AR[c] || ' ');
+const compact = t => mapAr(t).toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+function plateKey(p) {
+  const s = compact(p || '');
+  let m = s.match(/^(\d+)([A-Z])(\d+)$/);
+  if (m) return { type: 'std', a: String(parseInt(m[1], 10)), L: m[2], b: String(parseInt(m[3], 10)) };
+  m = s.match(/^WW(\d+)$/);
+  if (m) return { type: 'ww', a: m[1].replace(/^0+/, '') || '0' };
+  return null;
+}
+function textHasKey(c, k) {
+  if (k.type === 'ww') return new RegExp(`WW0*${k.a}(?!\\d)`).test(c);
+  return new RegExp(`(^|\\D)0*${k.a}${k.L}0*${k.b}(?!\\d)`).test(c) ||
+         new RegExp(`(^|\\D)0*${k.b}${k.L}0*${k.a}(?!\\d)`).test(c);
+}
+function matchTexts(texts) {
+  const comps = [];
+  texts.forEach(t => { const c = compact(t); comps.push(c, c.replace(/O/g, '0')); });
+  const matches = [];
+  for (const d of state.dossiers) {
+    const k = plateKey(d.plate);
+    if (k && comps.some(c => textHasKey(c, k))) matches.push(d);
+  }
+  const found = new Set();
+  texts.forEach(t => {
+    const re = /(?:^|\D)(\d{3,6})\s*[-–—|.\/\\]?\s*([A-Z])\s*[-–—|.\/\\]?\s*(\d{1,2})(?!\d)/g;
+    const u = mapAr(t).toUpperCase(); let m;
+    while ((m = re.exec(u))) found.add(`${m[1]}-${m[2]}-${m[3]}`);
+  });
+  return { matches, found: [...found] };
+}
+function detectKind(text) {
+  const u = String(text).toUpperCase();
+  if (/ATTESTATION|ASSURANCE|POLICE|COMPAGNIE/.test(u)) return 'att';
+  if (/MARQUE|GENRE|CARROSSERIE|PUISSANCE|CYLINDR/.test(u) && !/PROPRI[EÉ]TAIRE/.test(u)) return 'cgv';
+  return 'cg';
+}
+
+/* ====================== Dossiers : helpers ====================== */
+const dossierById = id => state.dossiers.find(d => d.id === id);
+const imagesOf = d => state.images.filter(i => i.dossierId === d.id)
+  .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
+function ordered() {
+  const list = state.dossiers.slice();
+  if (state.sort === 'ref') list.sort((a, b) => (a.ref || '\uffff').localeCompare(b.ref || '\uffff', 'fr', { numeric: true, sensitivity: 'base' }));
+  return list;
+}
+function fileBase(d, idx) {
+  const n = (d.ref || '').trim().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return n || `dossier-${idx + 1}`;
+}
+function status(d) {
+  const ims = imagesOf(d);
+  if (!ims.length) return { ok: false, why: 'Aucune image rattachée' };
+  if (ims.some(i => i.uncertain)) return { ok: false, why: 'Rapprochement incertain : vérifiez les images' };
+  if (ims.length < 2) return { ok: false, why: 'Une image manque peut-être (carte grise / attestation)' };
+  return { ok: true, why: '' };
+}
+
+/* ====================== Rendu : zone 1 ====================== */
+const FIELDS = [['ref', 'Référence'], ['plate', 'Immatriculation'], ['phone', 'Téléphone'], ['vehicle', 'Véhicule (marque / modèle)'], ['lieu', 'Lieu'], ['dest', 'Destination'], ['pec', 'PEC']];
+function msgCardHTML(d) {
+  const f = FIELDS.map(([k, l]) => `<div class="f${k === 'pec' ? ' wide' : ''}"><label for="${d.id}-${k}">${l}</label><input type="text" id="${d.id}-${k}" data-field="${k}" value="${esc(d[k])}" autocomplete="off"></div>`).join('');
+  return `<article class="card" data-did="${d.id}">
+    <div class="card-head"><h3 data-title>${esc(d.ref || 'Sans référence')}</h3>
+      ${pendingDel === d.id
+        ? `<span class="confirm" role="alert">Supprimer ce dossier${d.cloudExists ? ' et ses fichiers en ligne' : ''} ? <button type="button" class="btn-danger btn-small" data-action="delete-yes">Oui, supprimer</button> <button type="button" class="btn-ghost btn-small" data-action="delete-no">Annuler</button></span>`
+        : '<button type="button" class="btn-danger btn-small" data-action="delete-dossier">Supprimer ce dossier</button>'}</div>
+    <div class="fields">${f}</div>
+    <label for="${d.id}-raw">Texte du message (modifiable, les champs sont extraits à la sortie du champ)</label>
+    <textarea id="${d.id}-raw" data-field="raw" rows="4" spellcheck="false" placeholder="Saisissez ou collez un message…">${esc(d.raw)}</textarea>
+  </article>`;
+}
+function renderMessages() {
+  $('#msgList').innerHTML = state.dossiers.length ? state.dossiers.map(msgCardHTML).join('') : '<p class="empty" style="margin-top:12px">Aucun dossier pour l’instant.</p>';
+}
+
+/* ====================== Rendu : photos / dossiers ====================== */
+function assignSelect(im) {
+  const opts = ordered().map(d => `<option value="${d.id}"${im.dossierId === d.id ? ' selected' : ''}>${esc(d.ref || 'Sans référence')}${d.plate ? ' · ' + esc(d.plate) : ''}</option>`).join('');
+  return `<select data-img-assign data-iid="${im.id}" aria-label="Rattacher ${esc(im.name)} à un dossier"><option value="">— Non rattachée —</option>${opts}</select>`;
+}
+function tileHTML(im, mode) {
+  const d = dossierById(im.dossierId);
+  const rot = `<div class="btns">
+    <button type="button" class="btn-ghost" data-action="rotate-left" data-iid="${im.id}" aria-label="Rotation 90° gauche de ${esc(im.name)}" title="Rotation 90° gauche">↺ 90°</button>
+    <button type="button" class="btn-ghost" data-action="rotate-right" data-iid="${im.id}" aria-label="Rotation 90° droite de ${esc(im.name)}" title="Rotation 90° droite">90° ↻</button></div>`;
+  let extra = '';
+  if (mode === 'photos') {
+    extra = `<span class="tag ${d ? 'ok' : 'no'}">${d ? '→ ' + esc(d.ref || 'Sans référence') : 'Non rattachée'}</span>
+      <button type="button" class="btn-danger btn-small" data-action="delete-image" data-iid="${im.id}" aria-label="Supprimer la photo ${esc(im.name)}">Supprimer</button>`;
+  } else if (mode === 'dossier') {
+    extra = `<select data-img-kind data-iid="${im.id}" aria-label="Type du document ${esc(im.name)}">${KIND_ORDER.map(k => `<option value="${k}"${im.kind === k ? ' selected' : ''}>${esc(KINDS[k])}</option>`).join('')}</select>
+      ${assignSelect(im)}
+      <button type="button" class="btn-ghost btn-small" data-action="unassign" data-iid="${im.id}">Retirer du dossier</button>
+      ${im.uncertain ? `<div class="note">${esc(im.note || 'Rapprochement incertain')}</div>` : ''}`;
+  } else {
+    extra = `${assignSelect(im)}
+      ${im.note ? `<div class="note">${esc(im.note)}</div>` : (im.ocrDone ? '' : '<div class="info">OCR pas encore lancé</div>')}`;
+  }
+  return `<figure class="tile" draggable="true" data-iid="${im.id}">
+    <button type="button" class="thumb" data-action="zoom" data-iid="${im.id}" aria-label="Agrandir ${esc(im.name)}"><img src="${im.thumb}" alt="${esc(im.name)}" draggable="false"></button>
+    <figcaption class="name" title="${esc(im.name)}">${esc(im.name)}</figcaption>
+    ${rot}${extra}</figure>`;
+}
+function renderPhotos() {
+  const n = state.images.length;
+  $('#photoCount').textContent = n ? `${n} photo${n > 1 ? 's' : ''}` : 'Aucune photo importée';
+  $('#photoGrid').innerHTML = state.images.map(i => tileHTML(i, 'photos')).join('');
+}
+function infoLine(d) {
+  const parts = [];
+  if (d.plate) parts.push('Immat. ' + esc(d.plate));
+  if (d.vehicle) parts.push(esc(d.vehicle));
+  if (d.lieu || d.dest) parts.push(esc(d.lieu || '?') + ' → ' + esc(d.dest || '?'));
+  if (d.phone) parts.push('Tél. ' + esc(d.phone));
+  if (d.pec) parts.push('PEC : ' + esc(d.pec));
+  return parts.join(' · ') || '<em>Aucune information extraite</em>';
+}
+function renderDossiers() {
+  if (cloudHook) cloudHook();
+  const list = ordered();
+  $('#dossierList').innerHTML = list.length ? list.map(d => {
+    const ims = imagesOf(d), st = status(d);
+    return `<article class="card" data-did="${d.id}">
+      <div class="card-head"><h3>${esc(d.ref || 'Sans référence')}</h3>
+        <span><span class="pill ${st.ok ? 'done' : 'warn'}">${st.ok ? 'complet' : 'à vérifier'}</span>${d.saved && ims.length ? ' <span class="tag ok">💾 enregistré</span>' : ''}
+        <span class="info"> ${ims.length} image${ims.length > 1 ? 's' : ''}</span></span></div>
+      <p class="info">${infoLine(d)}</p>
+      ${st.ok ? '' : `<p class="note" style="margin-top:6px">${esc(st.why)}</p>`}
+      ${!d.plate ? '<p class="note" style="margin-top:6px">Aucune immatriculation dans ce message : rattachez les images manuellement.</p>' : ''}
+      <div class="zonebox" data-drop="${d.id}">${ims.length ? `<div class="grid">${ims.map(i => tileHTML(i, 'dossier')).join('')}</div>` : '<span class="empty">Déposez des images ici.</span>'}</div>
+    </article>`;
+  }).join('') : '<p class="empty" style="margin-top:12px">Ajoutez des messages dans la zone 1 pour créer des dossiers.</p>';
+  const un = state.images.filter(i => !i.dossierId);
+  $('#unattached').innerHTML = un.length ? `<div class="grid">${un.map(i => tileHTML(i, 'un')).join('')}</div>` : '<span class="empty">Aucune image non rattachée.</span>';
+  renderFinal();
+}
+function renderFinal() {
+  const list = ordered();
+  $('#finalList').innerHTML = list.length ? list.map(d => {
+    const n = imagesOf(d).length, st = status(d);
+    return `<div class="file"><div class="meta"><strong>${esc(d.ref || 'Sans référence')}</strong>
+      <span class="pill ${st.ok ? 'done' : 'warn'}">${st.ok ? 'complet' : 'à vérifier'}</span>${d.saved && n ? ' <span class="tag ok">💾 enregistré</span>' : ''}
+      <div class="info">${n} image${n > 1 ? 's' : ''}${st.ok ? '' : ' — ' + esc(st.why)}</div></div>
+      <div class="acts"><button type="button" class="btn-accent btn-small" data-action="gen-pdf" data-did="${d.id}">Générer le PDF</button></div></div>`;
+  }).join('') : '<p class="empty">Aucun dossier. Retournez à l’étape 1.</p>';
+}
+
+/* ====================== Étapes ====================== */
+let step = 1;
+function goStep(n) {
+  if (busy) { notify('Patientez : une opération est en cours.', 'info'); return; }
+  if (n > 1 && step === 1) {
+    if ($('#bulk').value === EXAMPLE && !state.dossiers.length) { notify('Remplacez le texte d’exemple par vos messages, ou cliquez sur « Découper » pour l’essayer.', 'error'); return; }
+    if ($('#bulk').value.trim()) splitBulk();
+    if (!state.dossiers.length) { notify('Collez au moins un message, puis passez à l’étape suivante.', 'error'); return; }
+  }
+  step = Math.max(1, Math.min(4, n));
+  document.querySelectorAll('[data-step]').forEach(s => { s.hidden = Number(s.dataset.step) !== step; });
+  for (let i = 1; i <= 4; i++) {
+    const b = $('#st' + i);
+    b.classList.toggle('active', i === step); b.classList.toggle('done', i < step);
+    if (i === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  }
+  if (step === 3 && !state.images.length) notify('Aucune photo importée : vous pouvez revenir à l’étape 2, ou rattacher les images à la main.', 'info');
+  if (step === 4) { renderFinal(); const inc = state.dossiers.filter(d => !imagesOf(d).length).length; if (inc) notify(`${inc} dossier(s) sans image : ils ne seront pas enregistrés.`, 'info'); }
+  window.scrollTo(0, 0);
+}
+function renderAll() { renderMessages(); renderPhotos(); renderDossiers(); }
+function renderImages() { renderPhotos(); renderDossiers(); if (cloudHook) cloudHook(); }
+
+/* ====================== Images ====================== */
+async function decode(blob, exif) {
+  const attempts = exif ? [() => createImageBitmap(blob, { imageOrientation: 'from-image' }), () => createImageBitmap(blob)] : [() => createImageBitmap(blob)];
+  for (const a of attempts) {
+    try { const b = await a(); return { src: b, w: b.width, h: b.height, close: () => b.close && b.close() }; } catch (e) { /* suivant */ }
+  }
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(blob), i = new Image();
+    i.onload = () => res({ src: i, w: i.naturalWidth, h: i.naturalHeight, close: () => URL.revokeObjectURL(u) });
+    i.onerror = () => { URL.revokeObjectURL(u); rej(new Error('decode')); };
+    i.src = u;
+  });
+}
+function renderRotated(src, w, h, rot, { maxW = Infinity, maxLong = Infinity } = {}) {
+  rot = ((rot % 360) + 360) % 360;
+  const sw = rot % 180 === 0 ? w : h, sh = rot % 180 === 0 ? h : w;
+  const scale = Math.min(1, maxW / sw, maxLong / Math.max(sw, sh));
+  const cw = Math.max(1, Math.round(sw * scale)), ch = Math.max(1, Math.round(sh * scale));
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, cw, ch);
+  x.imageSmoothingQuality = 'high';
+  x.translate(cw / 2, ch / 2); x.rotate(rot * Math.PI / 180);
+  const dw = w * scale, dh = h * scale;
+  x.drawImage(src, -dw / 2, -dh / 2, dw, dh);
+  return c;
+}
+const toBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
+function makeThumb(im) {
+  im.thumb = renderRotated(im.small, im.small.width, im.small.height, im.rot, { maxLong: 360 }).toDataURL('image/jpeg', 0.75);
+}
+async function makeImage(f, name) {
+  const dec = await decode(f, true);
+  const base = renderRotated(dec.src, dec.w, dec.h, 0, { maxLong: 2200 });
+  dec.close();
+  const blob = await toBlob(base, 'image/jpeg', 0.92);
+  const small = renderRotated(base, base.width, base.height, 0, { maxLong: 360 });
+  const im = { id: uid(), name, blob, w: base.width, h: base.height, small, rot: 0, thumb: '', dossierId: null, kind: 'cg', kindManual: false, ocrDone: false, ocrTexts: [], manual: false, uncertain: false, note: '', path: null, pathDossier: null };
+  makeThumb(im);
+  return im;
+}
+async function addFiles(files) {
+  const all = [...files];
+  const list = all.filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|bmp|gif)$/i.test(f.name));
+  const skipped = all.length - list.length;
+  if (!list.length) { notify('Aucune image valide sélectionnée (formats acceptés : JPEG, PNG, WebP).', 'error'); return; }
+  const errors = [];
+  for (let i = 0; i < list.length; i++) {
+    setProgress(i / list.length, `Import ${i + 1}/${list.length}`);
+    await tick();
+    const f = list[i];
+    try {
+      state.images.push(await makeImage(f, f.name || `photo-${i + 1}`));
+    } catch (e) { errors.push(f.name); }
+  }
+  hideProgress();
+  renderImages();
+  let msg = `${list.length - errors.length} photo(s) importée(s).`;
+  if (skipped) msg += ` ${skipped} fichier(s) ignoré(s) (pas une image).`;
+  if (errors.length) msg += ` Impossible de lire : ${errors.join(', ')} (format non pris en charge).`;
+  notify(msg, errors.length ? 'error' : 'ok');
+}
+function rotateImage(id, delta) {
+  const im = state.images.find(i => i.id === id); if (!im) return;
+  im.rot = (im.rot + delta + 360) % 360;
+  makeThumb(im);
+  renderImages();
+  if ($('#zoom').open && zoomId === id) refreshZoom();
+}
+function assign(id, did) {
+  const im = state.images.find(i => i.id === id); if (!im) return;
+  im.dossierId = did || null; im.manual = true; im.uncertain = false; im.note = '';
+  renderImages();
+}
+
+/* Zoom */
+let zoomId = null;
+async function refreshZoom() {
+  const im = state.images.find(i => i.id === zoomId); if (!im) return;
+  const dec = await decode(im.blob);
+  $('#zoomImg').src = renderRotated(dec.src, dec.w, dec.h, im.rot, { maxLong: 1600 }).toDataURL('image/jpeg', 0.85);
+  $('#zoomImg').alt = im.name;
+  dec.close();
+}
+async function openZoom(id) { zoomId = id; await refreshZoom(); $('#zoom').showModal(); }
+
+/* ====================== Progression ====================== */
+function setProgress(frac, label) {
+  $('#progress').classList.add('show');
+  $('#progLabel').textContent = label;
+  const p = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+  $('#progBar').firstElementChild.style.width = p + '%';
+  $('#progBar').setAttribute('aria-valuenow', p);
+}
+function hideProgress() { $('#progress').classList.remove('show'); }
+
+/* ====================== OCR & rapprochement ====================== */
+function applyMatch(im, res) {
+  if (res.matches.length) {
+    im.dossierId = res.matches[0].id;
+    im.uncertain = res.matches.length > 1;
+    im.note = im.uncertain ? 'Plusieurs dossiers ont la même immatriculation : vérifiez le rattachement.' : '';
+  } else {
+    im.dossierId = null; im.uncertain = false;
+    im.note = res.found.length
+      ? `Immatriculation lue (${res.found.slice(0, 3).join(', ')}) mais aucun dossier ne correspond. Associez-la manuellement.`
+      : 'Aucune immatriculation trouvée sur cette image, associez-la manuellement.';
+  }
+}
+async function ocrOne(worker, im, onSub) {
+  const dec = await decode(im.blob);
+  try {
+    const order = dec.h > dec.w ? [90, 270, 0, 180] : [0, 180, 90, 270];
+    const runs = []; let matched = null;
+    for (let k = 0; k < order.length; k++) {
+      if (cancelFlag) return false;
+      const r = order[k];
+      onSub(k / order.length, r);
+      const cv = renderRotated(dec.src, dec.w, dec.h, (im.rot + r) % 360, { maxLong: 1800 });
+      const { data } = await worker.recognize(cv);
+      runs.push({ r, text: data.text || '', conf: data.confidence || 0 });
+      const res = matchTexts([data.text || '']);
+      if (res.matches.length) { matched = { r, res }; break; }
+    }
+    if (matched) {
+      const run = runs[runs.length - 1];
+      im.rot = (im.rot + matched.r) % 360;
+      im.ocrTexts = [run.text];
+      if (!im.kindManual) im.kind = detectKind(run.text);
+      applyMatch(im, matched.res);
+    } else {
+      im.ocrTexts = runs.map(x => x.text);
+      const best = runs.slice().sort((a, b) => b.conf - a.conf)[0];
+      const first = runs.find(x => x.r === 0) || runs[0];
+      if (best && best.conf > 50 && best.conf - first.conf > 15) im.rot = (im.rot + best.r) % 360;
+      if (best && !im.kindManual) im.kind = detectKind(best.text);
+      applyMatch(im, matchTexts(im.ocrTexts));
+    }
+    im.ocrDone = true; im.manual = false;
+    makeThumb(im);
+    return true;
+  } finally { dec.close(); }
+}
+async function runOcr() {
+  if (busy) return;
+  if (!window.Tesseract) { notify('Le moteur OCR n’a pas pu être chargé (connexion internet requise au premier chargement de la page). Le rapprochement manuel reste possible.', 'error'); return; }
+  if (!state.images.length) { notify('Importez d’abord des photos (zone 2).', 'error'); return; }
+  if (!state.dossiers.length) { notify('Ajoutez d’abord des messages (zone 1).', 'error'); return; }
+  const todo = state.images.filter(i => !i.ocrDone);
+  if (!todo.length) { notify('Toutes les photos ont déjà été analysées. Utilisez « Rapprocher à nouveau » après avoir corrigé les immatriculations.', 'info'); return; }
+  busy = true; cancelFlag = false;
+  $('#btnOcr').disabled = true; $('#btnCancel').hidden = false;
+  clearNotice();
+  let worker, done = 0;
+  try {
+    setProgress(0, 'Chargement du moteur OCR…');
+    worker = await Tesseract.createWorker(['fra', 'eng'], 1, {
+      logger: m => { if (m.status && /loading|initializ/i.test(m.status)) setProgress(0, `Chargement du moteur OCR… ${Math.round((m.progress || 0) * 100)} %`); }
+    });
+    for (let n = 0; n < todo.length; n++) {
+      if (cancelFlag) break;
+      const im = todo[n], label = `Image ${n + 1}/${todo.length}`;
+      setProgress(n / todo.length, `${label} — ${im.name}`);
+      const ok = await ocrOne(worker, im, (sub, r) => setProgress((n + sub) / todo.length, `${label} — ${im.name} (test rotation ${r}°)`));
+      if (ok) done++;
+      renderImages();
+    }
+    const un = state.images.filter(i => !i.dossierId).length;
+    notify(cancelFlag ? `OCR arrêté : ${done} image(s) analysée(s).` : `OCR terminé : ${done} image(s) analysée(s), ${un} non rattachée(s).`, un ? 'info' : 'ok');
+  } catch (e) {
+    notify('Erreur pendant l’OCR : ' + (e && e.message ? e.message : e) + '. Vous pouvez rattacher les images manuellement.', 'error');
+  } finally {
+    if (worker) { try { await worker.terminate(); } catch (e) { /* ignoré */ } }
+    busy = false; $('#btnOcr').disabled = false; $('#btnCancel').hidden = true; hideProgress(); renderImages();
+  }
+}
+function rematch() {
+  let n = 0;
+  for (const im of state.images) {
+    if (im.manual || im.dossierId || !im.ocrDone) continue;
+    applyMatch(im, matchTexts(im.ocrTexts));
+    if (im.dossierId) n++;
+  }
+  renderImages();
+  notify(n ? `${n} image(s) rattachée(s) automatiquement.` : 'Aucun nouveau rattachement trouvé.', n ? 'ok' : 'info');
+}
+
+/* ====================== PDF ====================== */
+const pdfSafe = s => String(s == null ? '' : s).replace(/→/g, '->').replace(/[^\x20-\xFF]/g, '');
+const PW = 210, PH = 297, MX = 10, TOP = 38, BOTTOM = 290, CAP = 8.5;
+
+function drawHeader(doc, d, cont) {
+  doc.setFillColor(0, 40, 87); doc.rect(0, 0, PW, 24, 'F');
+  doc.setFillColor(255, 117, 20); doc.rect(0, 24, PW, 1.5, 'F');
+  doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold');
+  const ref = pdfSafe(d.ref || 'Sans référence');
+  let size = 28; doc.setFontSize(size);
+  while (size > 12 && doc.getTextWidth(ref) > PW - 2 * MX - (cont ? 22 : 0)) { size -= 1; doc.setFontSize(size); }
+  doc.text(ref, MX, 12 + size * 0.176);
+  if (cont) { doc.setFontSize(10); doc.setFont('helvetica', 'normal'); doc.text('(suite)', PW - MX, 14, { align: 'right' }); }
+  const parts = [];
+  if (d.plate) parts.push('Immat. ' + d.plate);
+  if (d.vehicle) parts.push(d.vehicle);
+  if (d.lieu || d.dest) parts.push((d.lieu || '?') + ' -> ' + (d.dest || '?'));
+  doc.setTextColor(80, 92, 115); doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
+  const line = doc.splitTextToSize(pdfSafe(parts.join('   |   ')), PW - 2 * MX)[0] || '';
+  doc.text(line, MX, 32);
+}
+function fitHeights(items, avail) {
+  const W = PW - 2 * MX, H = avail - items.length * CAP;
+  const f = cap => items.reduce((s, it) => s + Math.min(W / it.ar, cap), 0);
+  if (f(1e6) <= H) return { cap: Infinity, hs: items.map(it => W / it.ar) };
+  let lo = 0, hi = H;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (f(m) <= H) lo = m; else hi = m; }
+  return { cap: lo, hs: items.map(it => Math.min(W / it.ar, lo)) };
+}
+async function addDossierToDoc(doc, d, idx, state0) {
+  const items = [];
+  for (const im of imagesOf(d)) {
+    const dec = await decode(im.blob);
+    const cv = renderRotated(dec.src, dec.w, dec.h, im.rot, { maxW: 1600 });
+    dec.close();
+    items.push({ label: KINDS[im.kind] || 'Document', ar: cv.width / cv.height, data: cv.toDataURL('image/jpeg', 0.85) });
+  }
+  let pos = 0, page = 0;
+  do {
+    if (state0.fresh) state0.fresh = false; else doc.addPage();
+    drawHeader(doc, d, page > 0);
+    if (!items.length) {
+      doc.setTextColor(80, 92, 115); doc.setFontSize(11);
+      doc.text('Aucune image rattachée à ce dossier.', MX, TOP + 8);
+      break;
+    }
+    const avail = BOTTOM - TOP;
+    let k = items.length - pos, fit;
+    for (; k >= 1; k--) {
+      fit = fitHeights(items.slice(pos, pos + k), avail);
+      if (k === 1 || fit.cap >= 70) break;
+    }
+    let y = TOP;
+    for (let j = 0; j < k; j++) {
+      const it = items[pos + j], h = fit.hs[j], w = h * it.ar, x = (PW - w) / 2;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(0, 40, 87);
+      doc.text(pdfSafe(it.label), x, y + 3);
+      doc.addImage(it.data, 'JPEG', x, y + CAP - 4, w, h, undefined, 'FAST');
+      doc.setDrawColor(200, 208, 222); doc.setLineWidth(0.2); doc.rect(x, y + CAP - 4, w, h);
+      y += h + CAP;
+    }
+    pos += k; page++;
+  } while (pos < items.length);
+}
+function newDoc() {
+  const { jsPDF } = window.jspdf;
+  return new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+}
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function libsOk(zip) {
+  if (!window.jspdf || (zip && !window.JSZip)) { notify('Les bibliothèques PDF/ZIP n’ont pas pu être chargées (connexion internet requise au premier chargement de la page).', 'error'); return false; }
+  return true;
+}
+async function genOne(did) {
+  if (busy || !libsOk(false)) return;
+  const d = dossierById(did); if (!d) return;
+  busy = true;
+  try {
+    setProgress(0.5, 'Génération du PDF…'); await tick();
+    const doc = newDoc();
+    await addDossierToDoc(doc, d, 0, { fresh: true });
+    const idx = state.dossiers.indexOf(d);
+    doc.save(fileBase(d, idx) + '.pdf');
+    notify(`PDF « ${fileBase(d, idx)}.pdf » généré.`, 'ok');
+  } catch (e) { notify('Échec de la génération du PDF : ' + (e.message || e), 'error'); }
+  finally { busy = false; hideProgress(); }
+}
+async function genZip() {
+  if (busy || !libsOk(true)) return;
+  const list = ordered();
+  if (!list.length) { notify('Aucun dossier à générer.', 'error'); return; }
+  busy = true;
+  try {
+    const zip = new JSZip(), used = {};
+    for (let i = 0; i < list.length; i++) {
+      setProgress(i / list.length, `Génération ${i + 1}/${list.length} — ${list[i].ref || 'Sans référence'}`); await tick();
+      const doc = newDoc();
+      await addDossierToDoc(doc, list[i], i, { fresh: true });
+      let base = fileBase(list[i], state.dossiers.indexOf(list[i]));
+      used[base] = (used[base] || 0) + 1;
+      if (used[base] > 1) base += '-' + used[base];
+      zip.file(base + '.pdf', doc.output('arraybuffer'));
+    }
+    setProgress(1, 'Création de l’archive ZIP…'); await tick();
+    download(await zip.generateAsync({ type: 'blob' }), 'dossiers-assistance.zip');
+    notify(`Archive ZIP générée (${list.length} PDF).`, 'ok');
+  } catch (e) { notify('Échec de la génération du ZIP : ' + (e.message || e), 'error'); }
+  finally { busy = false; hideProgress(); }
+}
+async function genMerged() {
+  if (busy || !libsOk(false)) return;
+  const list = ordered();
+  if (!list.length) { notify('Aucun dossier à générer.', 'error'); return; }
+  busy = true;
+  try {
+    const doc = newDoc(), st = { fresh: true };
+    for (let i = 0; i < list.length; i++) {
+      setProgress(i / list.length, `Assemblage ${i + 1}/${list.length} — ${list[i].ref || 'Sans référence'}`); await tick();
+      await addDossierToDoc(doc, list[i], i, st);
+    }
+    doc.save('dossiers-assistance.pdf');
+    notify(`PDF fusionné généré (${list.length} dossier${list.length > 1 ? 's' : ''}).`, 'ok');
+  } catch (e) { notify('Échec de la génération du PDF : ' + (e.message || e), 'error'); }
+  finally { busy = false; hideProgress(); }
+}
+
+/* ====================== Archives (IndexedDB) ====================== */
+let archiveFolder = null;
+function idb() {
+  return new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('Stockage local indisponible dans ce navigateur'));
+    const r = indexedDB.open('dossiers-assistance-db', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('pdfs', { keyPath: 'key' }).createIndex('folder', 'folder'); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error || new Error('Ouverture du stockage impossible'));
+  });
+}
+async function idbTx(mode, fn) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('pdfs', mode);
+    const req = fn(tx.objectStore('pdfs'));
+    tx.oncomplete = () => { db.close(); res(req ? req.result : undefined); };
+    tx.onerror = tx.onabort = () => { db.close(); rej(tx.error || new Error('Erreur de stockage (espace insuffisant ?)')); };
+  });
+}
+const todayFolder = () => new Date().toLocaleDateString('sv-SE');
+async function saveComplete() {
+  if (busy || !libsOk(false)) return;
+  const list = ordered().filter(d => imagesOf(d).length);
+  if (!list.length) { notify('Aucun dossier à enregistrer : rattachez au moins une image à un dossier.', 'error'); return; }
+  busy = true;
+  try {
+    const folder = todayFolder(), used = {}, recs = [];
+    for (let i = 0; i < list.length; i++) {
+      setProgress(i / list.length, `Enregistrement ${i + 1}/${list.length} — ${list[i].ref || 'Sans référence'}`); await tick();
+      const doc = newDoc();
+      await addDossierToDoc(doc, list[i], i, { fresh: true });
+      let base = fileBase(list[i], state.dossiers.indexOf(list[i]));
+      used[base] = (used[base] || 0) + 1;
+      if (used[base] > 1) base += '-' + used[base];
+      const blob = doc.output('blob');
+      recs.push({ key: `${folder}/${base}.pdf`, folder, name: base + '.pdf', ref: list[i].ref, plate: list[i].plate, vehicle: list[i].vehicle, size: blob.size, created: Date.now(), blob });
+    }
+    await idbTx('readwrite', s => { let r; recs.forEach(x => { r = s.put(x); }); return r; });
+    list.forEach(d => { d.saved = true; });
+    saveState(); renderDossiers();
+    const rest = state.dossiers.length - list.length;
+    notify(`${recs.length} PDF enregistré(s) dans le dossier « ${folder} » (onglet « PDF sur l’appareil »).` + (rest ? ` ${rest} dossier(s) sans image non enregistré(s).` : ''), 'ok');
+  } catch (e) { notify('Échec de l’enregistrement : ' + (e.message || e), 'error'); }
+  finally { busy = false; hideProgress(); }
+}
+function showView(v) {
+  const views = { work: 'tabWork', cloud: 'tabCloud', archive: 'tabArch', help: 'tabHelp' };
+  Object.keys(views).forEach(k => {
+    $('#' + k).hidden = k !== v;
+    $('#' + views[k]).classList.toggle('active', k === v);
+  });
+  if (v === 'archive') { archiveFolder = null; renderArchive(); }
+  if (v === 'cloud' && window.cloudRender) window.cloudRender();
+  window.scrollTo(0, 0);
+}
+const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko';
+async function renderArchive() {
+  let all = [];
+  try { all = (await idbTx('readonly', s => s.getAll())) || []; }
+  catch (e) { $('#archList').innerHTML = `<p class="note">Impossible de lire les dossiers enregistrés : ${esc(e.message || e)}</p>`; return; }
+  const crumb = $('#archCrumb'), box = $('#archList');
+  if (!archiveFolder) {
+    crumb.innerHTML = '<strong>📁 Tous les dossiers</strong>';
+    const groups = {};
+    all.forEach(r => { (groups[r.folder] = groups[r.folder] || []).push(r); });
+    const names = Object.keys(groups).sort().reverse();
+    box.innerHTML = names.length ? names.map(f => `<div class="file"><div class="meta">📁 <strong>${esc(f)}</strong> <span class="info">— ${groups[f].length} PDF</span></div>
+      <div class="acts"><button type="button" data-action="arch-open" data-folder="${esc(f)}">Ouvrir</button></div></div>`).join('')
+      : '<p class="empty">Aucun PDF enregistré pour l’instant. Utilisez « Enregistrer les dossiers » à l’étape 4.</p>';
+  } else {
+    const files = all.filter(r => r.folder === archiveFolder).sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }));
+    crumb.innerHTML = `<button type="button" class="btn-ghost btn-small" data-action="arch-root">← Tous les dossiers</button>
+      <strong>📁 ${esc(archiveFolder)}</strong>
+      <button type="button" class="btn-small" data-action="arch-zip">Tout télécharger (ZIP)</button>
+      <button type="button" class="btn-danger btn-small" data-action="arch-delfolder">Supprimer ce dossier</button>`;
+    box.innerHTML = files.length ? files.map(r => `<div class="file"><div class="meta"><strong>${esc(r.name)}</strong>
+      <div class="info">${[r.plate, r.vehicle].filter(Boolean).map(esc).join(' · ')} ${fmtSize(r.size)}</div></div>
+      <div class="acts"><button type="button" class="btn-accent btn-small" data-action="arch-dl" data-key="${esc(r.key)}">Télécharger</button>
+      <button type="button" class="btn-danger btn-small" data-action="arch-del" data-key="${esc(r.key)}">Supprimer</button></div></div>`).join('')
+      : '<p class="empty">Ce dossier est vide.</p>';
+  }
+}
+async function archAction(a, b) {
+  try {
+    if (a === 'arch-open') { archiveFolder = b.dataset.folder; }
+    else if (a === 'arch-root') { archiveFolder = null; }
+    else if (a === 'arch-dl') { const r = await idbTx('readonly', s => s.get(b.dataset.key)); if (r) download(r.blob, r.name); return; }
+    else if (a === 'arch-del') {
+      if (!confirm('Supprimer ce PDF enregistré ?')) return;
+      await idbTx('readwrite', s => s.delete(b.dataset.key));
+    } else if (a === 'arch-delfolder') {
+      if (!confirm(`Supprimer le dossier « ${archiveFolder} » et tous ses PDF ?`)) return;
+      const all = await idbTx('readonly', s => s.getAll());
+      await idbTx('readwrite', s => { all.filter(r => r.folder === archiveFolder).forEach(r => s.delete(r.key)); });
+      archiveFolder = null;
+    } else if (a === 'arch-zip') {
+      if (!window.JSZip) { notify('JSZip n’a pas pu être chargé.', 'error'); return; }
+      const all = (await idbTx('readonly', s => s.getAll())).filter(r => r.folder === archiveFolder);
+      const zip = new JSZip(); all.forEach(r => zip.file(r.name, r.blob));
+      download(await zip.generateAsync({ type: 'blob' }), `dossiers-${archiveFolder}.zip`);
+      return;
+    }
+    await renderArchive();
+  } catch (e) { notify('Erreur : ' + (e.message || e), 'error'); }
+}
+
+/* ====================== Actions & événements ====================== */
+function updateExample() {
+  const ex = $('#bulk').value === EXAMPLE;
+  $('#exBadge').hidden = !ex; $('#exHint').hidden = !ex;
+}
+function splitBulk() {
+  const text = $('#bulk').value;
+  const msgs = splitMessages(text);
+  if (!msgs.length) { notify('Aucun message à découper : collez du texte d’abord.', 'error'); return; }
+  const added = msgs.map(m => newDossier(m));
+  state.dossiers.push(...added);
+  $('#bulk').value = ''; updateExample();
+  renderAll(); saveState();
+  const noRef = added.filter(d => !d.ref).length;
+  notify(`${added.length} dossier(s) créé(s).` + (noRef ? ` ${noRef} sans référence détectée : complétez-la dans la carte.` : ''), noRef ? 'info' : 'ok');
+}
+async function deleteDossier(did) {
+  const d = dossierById(did); if (!d) return;
+  pendingDel = null;
+  if (d.cloudExists && window.cloudDelete) {
+    try { await window.cloudDelete(d.cloudId); } catch (e) { renderMessages(); return; }
+  }
+  state.dossiers = state.dossiers.filter(x => x.id !== did);
+  state.images.forEach(i => { if (i.dossierId === did) i.dossierId = null; });
+  renderAll(); saveState();
+}
+function resetPage() {
+  state.dossiers = []; state.images = [];
+  $('#bulk').value = ''; updateExample();
+  try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignoré */ }
+  renderAll(); clearNotice();
+}
+function clearAll() {
+  if (!confirm('Tout effacer : messages, dossiers et photos ?')) return;
+  resetPage();
+  notify('Tout a été effacé.', 'ok');
+  goStep(1);
+}
+function newBatch() {
+  const pending = state.dossiers.filter(d => imagesOf(d).length && !d.saved).length;
+  const msg = pending
+    ? `${pending} dossier(s) complet(s) ne sont pas encore enregistrés. Vider la page quand même ?`
+    : 'Vider la page (messages, dossiers, photos) pour commencer un nouveau lot ?';
+  if (!confirm(msg)) return;
+  resetPage();
+  notify('Page vidée : collez de nouveaux messages pour créer de nouveaux dossiers.', 'ok');
+  goStep(1); $('#bulk').focus();
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-action]'); if (!b) return;
+  const a = b.dataset.action, iid = b.dataset.iid;
+  const card = b.closest('[data-did]');
+  switch (a) {
+    case 'split': splitBulk(); break;
+    case 'clear-bulk': $('#bulk').value = ''; updateExample(); saveState(); $('#bulk').focus(); break;
+    case 'add-message': {
+      const d = newDossier(''); state.dossiers.push(d); renderAll(); saveState();
+      const t = document.getElementById(d.id + '-raw'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); }
+      break;
+    }
+    case 'delete-dossier': pendingDel = card.dataset.did; renderMessages(); break;
+    case 'delete-no': pendingDel = null; renderMessages(); break;
+    case 'delete-yes': deleteDossier(card.dataset.did); break;
+    case 'pick-files': $('#fileInput').click(); break;
+    case 'pick-camera': $('#camInput').click(); break;
+    case 'clear-photos':
+      if (state.images.length && confirm('Retirer toutes les photos ?')) { state.images = []; renderImages(); }
+      break;
+    case 'rotate-left': rotateImage(iid, -90); break;
+    case 'rotate-right': rotateImage(iid, 90); break;
+    case 'zoom': openZoom(iid); break;
+    case 'zoom-left': rotateImage(zoomId, -90); break;
+    case 'zoom-right': rotateImage(zoomId, 90); break;
+    case 'zoom-close': $('#zoom').close(); break;
+    case 'delete-image': state.images = state.images.filter(i => i.id !== iid); renderImages(); break;
+    case 'unassign': assign(iid, null); break;
+    case 'ocr': runOcr(); break;
+    case 'cancel-ocr': cancelFlag = true; break;
+    case 'rematch': rematch(); break;
+    case 'gen-pdf': genOne(b.dataset.did); break;
+    case 'gen-zip': genZip(); break;
+    case 'gen-merged': genMerged(); break;
+    case 'clear-all': clearAll(); break;
+    case 'goto': goStep(Number(b.dataset.step)); break;
+    case 'next': goStep(step + 1); break;
+    case 'prev': goStep(step - 1); break;
+    case 'new-batch': newBatch(); break;
+    case 'save-complete': saveComplete(); break;
+    case 'view-work': showView('work'); break;
+    case 'view-archive': showView('archive'); break;
+    case 'view-cloud': showView('cloud'); break;
+    case 'view-help': showView('help'); break;
+    default:
+      if (a.startsWith('arch-')) archAction(a, b);
+      else if (window.cloudAction) window.cloudAction(a, b);
+  }
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'bulk') { updateExample(); saveState(); return; }
+  const f = t.dataset.field, card = t.closest('[data-did]');
+  if (!f || !card) return;
+  const d = dossierById(card.dataset.did); if (!d) return;
+  d[f] = t.value;
+  if (f === 'ref') { const h = $('[data-title]', card); if (h) h.textContent = t.value || 'Sans référence'; }
+  saveState();
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'sort') { state.sort = t.value; renderDossiers(); saveState(); return; }
+  if (t.matches('[data-img-assign]')) { assign(t.dataset.iid, t.value); return; }
+  if (t.matches('[data-img-kind]')) {
+    const im = state.images.find(i => i.id === t.dataset.iid);
+    if (im) { im.kind = t.value; im.kindManual = true; renderDossiers(); }
+    return;
+  }
+  const f = t.dataset.field, card = t.closest('#msgList [data-did]');
+  if (!f || !card) return;
+  const d = dossierById(card.dataset.did); if (!d) return;
+  if (f === 'raw') {
+    Object.assign(d, parseMessage(d.raw));
+    FIELDS.forEach(([k]) => { const inp = document.getElementById(`${d.id}-${k}`); if (inp) inp.value = d[k]; });
+    const h = $('[data-title]', card); if (h) h.textContent = d.ref || 'Sans référence';
+    saveState();
+  }
+  renderDossiers();
+});
+
+/* Glisser-déposer interne (images -> dossiers) */
+document.addEventListener('dragstart', e => {
+  const t = e.target.closest && e.target.closest('.tile[data-iid]');
+  if (!t) return;
+  e.dataTransfer.setData('text/plain', 'iid:' + t.dataset.iid);
+  e.dataTransfer.effectAllowed = 'move';
+});
+document.addEventListener('dragover', e => {
+  const z = e.target.closest && e.target.closest('[data-drop]');
+  if (z && !(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); z.classList.add('over'); }
+});
+document.addEventListener('dragleave', e => {
+  const z = e.target.closest && e.target.closest('[data-drop]');
+  if (z && !z.contains(e.relatedTarget)) z.classList.remove('over');
+});
+document.addEventListener('drop', e => {
+  const z = e.target.closest && e.target.closest('[data-drop]');
+  if (!z) return;
+  z.classList.remove('over');
+  const data = e.dataTransfer.getData('text/plain') || '';
+  if (!data.startsWith('iid:')) return;
+  e.preventDefault();
+  assign(data.slice(4), z.dataset.drop === 'none' ? null : z.dataset.drop);
+});
+
+/* Zone d'import de fichiers */
+const dz = $('#dropzone');
+dz.addEventListener('click', () => $('#fileInput').click());
+dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fileInput').click(); } });
+['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('over'); }));
+dz.addEventListener('drop', e => { if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+['fileInput', 'camInput'].forEach(id => $('#' + id).addEventListener('change', e => { if (e.target.files.length) addFiles(e.target.files); e.target.value = ''; }));
+// évite que le navigateur ouvre une image lâchée à côté de la zone
+window.addEventListener('dragover', e => { if ((e.dataTransfer.types || []).includes('Files')) e.preventDefault(); });
+window.addEventListener('drop', e => { if ((e.dataTransfer.types || []).includes('Files') && !dz.contains(e.target)) e.preventDefault(); });
+
+$('#zoom').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+/* ====================== Démarrage ====================== */
+$('#bulk').value = loadState();
+$('#sort').value = state.sort;
+updateExample();
+renderAll();
+goStep(1);
+</script>
+<script>
+/* ====================== Firebase : connexion et Firestore ====================== */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
+  const TYPE = { cg: 'carte_grise_recto', cgv: 'carte_grise_verso', att: 'attestation', doc: 'autre' };
+  const KIND = { carte_grise_recto: 'cg', carte_grise_verso: 'cgv', attestation: 'att', autre: 'doc' };
+  const C = { uid: null, docs: [], first: false, pendingDel: null };
+  let F, A, app, db, auth, unsub = null, timer = null, running = false, again = false, explicit = false, lastErr = '';
+  const cfgOk = typeof firebaseConfig === 'object' && firebaseConfig.apiKey && !/^REMPLACER/.test(firebaseConfig.apiKey);
+
+  const refNorm = r => String(r || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const normPlate = p => {
+    const s = compact(p || ''), m = s.match(/^(\d+)([A-Z])(\d+)$/);
+    return m ? `${m[1]}-${m[2]}-${m[3]}` : String(p || '').trim();
+  };
+  const tm = (p, ms = 20000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]);
+  const NET = ['unavailable', 'timeout', 'auth/network-request-failed'];
+
+  const ERR = {
+    'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
+    'auth/wrong-password': 'E-mail ou mot de passe incorrect.',
+    'auth/user-not-found': 'E-mail ou mot de passe incorrect.',
+    'auth/invalid-email': 'Adresse e-mail invalide.',
+    'auth/missing-password': 'Saisissez votre mot de passe.',
+    'auth/user-disabled': 'Ce compte est désactivé.',
+    'auth/too-many-requests': 'Trop de tentatives : patientez quelques minutes avant de réessayer.',
+    'auth/network-request-failed': 'Problème de réseau : vérifiez votre connexion internet.',
+    'auth/unauthorized-domain': 'Domaine non autorisé : ajoutez-le dans Authentication > Paramètres > Domaines autorisés (la connexion ne fonctionne pas depuis un fichier ouvert directement).',
+    'auth/operation-not-allowed': 'La connexion e-mail/mot de passe n’est pas activée dans la console Firebase.',
+    'auth/invalid-api-key': 'Clé API Firebase invalide : vérifiez firebaseConfig.',
+    'permission-denied': 'Permission refusée : vérifiez que vous êtes connecté et que les règles de sécurité sont bien publiées.',
+    'unauthenticated': 'Session expirée : reconnectez-vous.',
+    'unavailable': 'Réseau indisponible : la synchronisation reprendra à la reconnexion.',
+    'timeout': 'Le serveur met trop de temps à répondre (réseau lent ou hors ligne).',
+    'resource-exhausted': 'Quota Firebase dépassé : réessayez plus tard ou vérifiez votre offre.',
+    'not-found': 'Élément introuvable en ligne.',
+    'invalid-argument': 'Données refusées (image trop volumineuse ?).'
+  };
+  const fbErr = e => ERR[e && e.code] || ('Erreur : ' + ((e && (e.message || e.code)) || e));
+
+  /* ---------- Indicateur de synchronisation ---------- */
+  function setSync(kind, text) {
+    const el = $('#syncState'); if (!el) return;
+    const cfg = {
+      saved: ['done', '☁ Enregistré'], dirty: ['warn', 'Modifications en attente…'],
+      upload: ['warn', text || 'Envoi en cours'], offline: ['warn', 'Hors ligne, synchronisation à la reconnexion'],
+      error: ['err', 'Erreur : ' + (text || '')]
+    }[kind];
+    el.className = 'pill ' + cfg[0]; el.textContent = cfg[1];
+  }
+
+  /* ---------- Enregistrement ---------- */
+  function schedule() {
+    if (!C.uid) return;
+    if (!navigator.onLine) { setSync('offline'); return; }
+    setSync('dirty');
+    clearTimeout(timer); timer = setTimeout(sync, 1500);
+  }
+  const imgCol = id => F.collection(db, 'dossiers', id, 'images');
+
+  // Compresse tant que la chaîne data dépasse 800 000 caractères.
+  async function compressImage(im) {
+    const dec = await decode(im.blob);
+    try {
+      for (const [w, q] of [[1200, 0.7], [1200, 0.6], [1200, 0.5], [1000, 0.6], [1000, 0.5], [800, 0.5], [640, 0.5]]) {
+        const data = renderRotated(dec.src, dec.w, dec.h, 0, { maxW: w }).toDataURL('image/jpeg', q);
+        if (data.length < 800000) return data;
+      }
+    } finally { dec.close(); }
+    throw { code: 'invalid-argument' };
+  }
+  const dataToBlob = data => {
+    const bin = atob(data.slice(data.indexOf(',') + 1)), a = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return new Blob([a], { type: 'image/jpeg' });
+  };
+  async function fetchImages(id) {
+    const snap = await tm(F.getDocs(imgCol(id)), 30000);
+    return snap.docs.map(x => ({ id: x.id, ...x.data() }));
+  }
+  const imgSig = (d, im) => `${d.cloudId}|${im.kind}|${im.rot}`;
+  async function pushImage(d, im) {
+    const ref = F.doc(db, 'dossiers', d.cloudId, 'images', im.id);
+    if (im.pathDossier === d.cloudId) {
+      if (im.sent !== imgSig(d, im)) await tm(F.updateDoc(ref, { type: TYPE[im.kind] || 'autre', rotation: im.rot }));
+    } else {
+      if (im.pathDossier) { try { await tm(F.deleteDoc(F.doc(db, 'dossiers', im.pathDossier, 'images', im.id))); } catch (e) { /* déjà supprimée */ } }
+      const data = await compressImage(im);
+      await tm(F.setDoc(ref, { ownerUid: C.uid, type: TYPE[im.kind] || 'autre', rotation: im.rot, nomFichier: im.name, data, creeLe: F.serverTimestamp() }), 60000);
+      im.pathDossier = d.cloudId;
+    }
+    im.sent = imgSig(d, im);
+  }
+  async function bind(list) {
+    for (const d of list) {
+      if (d.cloudId) continue;
+      const rn = refNorm(d.ref), ex = C.docs.find(x => x.refNormalisee === rn);
+      if (ex) {
+        d.remote = await fetchImages(ex.id);
+        d.cloudId = ex.id; d.cloudExists = true; d.cloudImgIds = d.remote.map(r => r.id);
+        [['plate', 'immatriculation'], ['vehicle', 'vehicule'], ['phone', 'telephone'], ['lieu', 'lieu'], ['dest', 'destination'], ['pec', 'pec'], ['raw', 'messageBrut']]
+          .forEach(([k, r]) => { if (!d[k] && ex[r]) d[k] = ex[r]; });
+        renderMessages();
+        if (d.remote.length) hydrate(d);
+      } else { d.cloudId = F.doc(F.collection(db, 'dossiers')).id; d.cloudExists = false; d.remote = []; d.cloudImgIds = []; }
+    }
+  }
+  async function sync() {
+    if (!C.uid || !C.first) return;
+    if (running) { again = true; return; }
+    if (busy) { clearTimeout(timer); timer = setTimeout(sync, 2000); return; }
+    if (!navigator.onLine) { setSync('offline'); return; }
+    running = true;
+    const isExplicit = explicit; explicit = false;
+    let retry = false;
+    try {
+      const seen = new Set(), list = [];
+      state.dossiers.forEach(d => { const rn = refNorm(d.ref); if (rn && !seen.has(rn)) { seen.add(rn); list.push(d); } });
+      await bind(list);
+      const todo = [];
+      list.forEach(d => imagesOf(d).forEach(im => { if (im.pathDossier !== d.cloudId || im.sent !== imgSig(d, im)) todo.push([d, im]); }));
+      for (let i = 0; i < todo.length; i++) {
+        if (todo[i][1].pathDossier !== todo[i][0].cloudId) setSync('upload', `Envoi en cours (${i + 1}/${todo.length})`);
+        await pushImage(todo[i][0], todo[i][1]);
+      }
+      for (const d of list) {
+        const mem = imagesOf(d), have = new Set(mem.map(i => i.id));
+        const pending = (d.remote || []).filter(r => !have.has(r.id));
+        const nb = mem.length + pending.length;
+        const data = {
+          ownerUid: C.uid, ref: String(d.ref).slice(0, 59), refNormalisee: refNorm(d.ref), immatriculation: normPlate(d.plate),
+          vehicule: d.vehicle || '', telephone: d.phone || '', lieu: d.lieu || '', destination: d.dest || '', pec: d.pec || '',
+          messageBrut: d.raw || '', statut: nb >= 2 && !mem.some(i => i.uncertain) ? 'complet' : 'a_verifier', nbImages: nb
+        };
+        const sig = JSON.stringify(data);
+        if (d.sig !== sig) {
+          const ref = F.doc(db, 'dossiers', d.cloudId), ts = F.serverTimestamp();
+          if (d.cloudExists) {
+            try { await tm(F.updateDoc(ref, { ...data, modifieLe: ts })); }
+            catch (e) { if (e.code === 'not-found') await tm(F.setDoc(ref, { ...data, creeLe: ts, modifieLe: ts })); else throw e; }
+          } else await tm(F.setDoc(ref, { ...data, creeLe: ts, modifieLe: ts }));
+          d.cloudExists = true; d.sig = sig;
+        }
+        const keep = new Set([...have, ...pending.map(r => r.id)]);
+        for (const iid of (d.cloudImgIds || [])) {
+          if (keep.has(iid)) continue;
+          try { await tm(F.deleteDoc(F.doc(db, 'dossiers', d.cloudId, 'images', iid))); } catch (e) { /* déjà supprimée */ }
+        }
+        d.cloudImgIds = [...keep];
+      }
+      lastErr = ''; setSync('saved');
+      if (isExplicit) notify(list.length ? `Enregistré en ligne (${list.length} dossier${list.length > 1 ? 's' : ''}).` : 'Aucun dossier avec référence à enregistrer.', list.length ? 'ok' : 'info');
+    } catch (e) {
+      const msg = fbErr(e);
+      setSync('error', msg);
+      if (msg !== lastErr || isExplicit) notify('Enregistrement en ligne impossible : ' + msg, 'error');
+      lastErr = msg;
+      retry = NET.includes(e && e.code);
+    } finally {
+      running = false;
+      if (retry) { clearTimeout(timer); timer = setTimeout(sync, 15000); }
+      else if (again) { again = false; schedule(); }
+    }
+  }
+
+  /* ---------- Réouverture : récupération des images ---------- */
+  async function hydrate(d) {
+    if (d.hydrating) return;
+    d.hydrating = true;
+    let fail = 0, n = 0;
+    for (const r of (d.remote || []).slice()) {
+      if (!state.dossiers.includes(d)) break;
+      try {
+        const im = await makeImage(dataToBlob(r.data), r.nomFichier || `${d.ref || 'photo'} ${++n}.jpg`);
+        Object.assign(im, { id: r.id, rot: r.rotation || 0, kind: KIND[r.type] || 'doc', kindManual: true, ocrDone: true, manual: true, dossierId: d.id, pathDossier: d.cloudId });
+        im.sent = imgSig(d, im);
+        makeThumb(im);
+        state.images.push(im);
+        d.remote = d.remote.filter(x => x !== r);
+      } catch (e) { fail++; }
+    }
+    d.hydrating = false;
+    renderImages();
+    if (fail) notify(`${fail} image(s) n’ont pas pu être rechargées.`, 'error');
+  }
+  function purge(id) {
+    const gone = new Set(state.dossiers.filter(d => d.cloudId === id).map(d => d.id));
+    if (!gone.size) return;
+    state.dossiers = state.dossiers.filter(d => !gone.has(d.id));
+    state.images = state.images.filter(i => !(gone.has(i.dossierId) && i.pathDossier === id));
+    state.images.forEach(i => { if (gone.has(i.dossierId)) i.dossierId = null; });
+    renderAll(); saveState();
+  }
+  window.cloudDelete = async function (id) {
+    if (!navigator.onLine) { const m = 'Hors ligne : la suppression nécessite une connexion.'; notify(m, 'error'); throw new Error(m); }
+    try {
+      const subs = await tm(F.getDocs(imgCol(id)), 30000);
+      for (const s of subs.docs) await tm(F.deleteDoc(s.ref));
+      await tm(F.deleteDoc(F.doc(db, 'dossiers', id)));
+      purge(id);
+      notify('Dossier supprimé (document et images).', 'ok');
+    } catch (e) { notify('Suppression impossible : ' + fbErr(e), 'error'); throw e; }
+  };
+
+  /* ---------- Liste des dossiers enregistrés ---------- */
+  const tsOf = x => x.creeLe && x.creeLe.toMillis ? x.creeLe.toMillis() : Date.now();
+  window.cloudRender = function () {
+    const box = $('#cloudList'); if (!box) return;
+    const q = compact($('#cloudSearch').value || '');
+    const list = C.docs.slice().sort((a, b) => tsOf(b) - tsOf(a))
+      .filter(x => !q || compact(`${x.ref} ${x.immatriculation} ${x.refNormalisee}`).includes(q));
+    if (!C.first) { box.innerHTML = '<p class="empty">Chargement…</p>'; return; }
+    box.innerHTML = list.length ? list.map(x => {
+      const n = x.nbImages || 0, ok = x.statut === 'complet';
+      const del = C.pendingDel === x.id
+        ? `<span class="confirm" role="alert">Supprimer ce dossier et ses images ? <button type="button" class="btn-danger btn-small" data-action="cloud-del-yes" data-id="${esc(x.id)}">Oui, supprimer</button> <button type="button" class="btn-ghost btn-small" data-action="cloud-del-no">Annuler</button></span>`
+        : `<button type="button" class="btn-danger btn-small" data-action="cloud-del" data-id="${esc(x.id)}">Supprimer le dossier</button>`;
+      return `<div class="file"><div class="meta"><strong>${esc(x.ref)}</strong> <span class="pill ${ok ? 'done' : 'warn'}">${ok ? 'complet' : 'à vérifier'}</span>
+        <div class="info">${[x.immatriculation, x.vehicule, (x.lieu || x.destination) ? (x.lieu || '?') + ' → ' + (x.destination || '?') : '', n + ' image' + (n > 1 ? 's' : ''), x.creeLe && x.creeLe.toDate ? x.creeLe.toDate().toLocaleString('fr-FR') : ''].filter(Boolean).map(esc).join(' · ')}</div></div>
+        <div class="acts"><button type="button" class="btn-accent btn-small" data-action="cloud-open" data-id="${esc(x.id)}">Rouvrir</button>
+        ${del}</div></div>`;
+    }).join('') : `<p class="empty">${C.docs.length ? 'Aucun dossier ne correspond à la recherche.' : 'Aucun dossier enregistré en ligne pour l’instant.'}</p>`;
+  };
+  async function openDossier(id) {
+    const x = C.docs.find(v => v.id === id); if (!x) return;
+    const rn = x.refNormalisee, ex = state.dossiers.find(d => refNorm(d.ref) === rn);
+    if (ex) { if (ex.remote && ex.remote.length) hydrate(ex); }
+    else {
+      let imgs;
+      try { notify('Chargement des images…', 'info'); imgs = await fetchImages(x.id); }
+      catch (e) { notify('Impossible de charger les images : ' + fbErr(e), 'error'); return; }
+      const d = newDossier(x.messageBrut || '');
+      Object.assign(d, { ref: x.ref, plate: x.immatriculation || '', vehicle: x.vehicule || '', phone: x.telephone || '', lieu: x.lieu || '', dest: x.destination || '', pec: x.pec || '',
+        cloudId: x.id, cloudExists: true, remote: imgs, cloudImgIds: imgs.map(r => r.id) });
+      state.dossiers.push(d); renderAll(); saveState(); hydrate(d);
+    }
+    showView('work'); step = 2; goStep(3);
+    notify(`Dossier « ${x.ref} » rouvert : corrigez-le puis régénérez le PDF à l’étape 4.`, 'ok');
+  }
+
+  /* ---------- Actions ---------- */
+  window.cloudAction = async function (a, b) {
+    switch (a) {
+      case 'local-mode': document.body.classList.add('authed', 'localmode'); break;
+      case 'logout': if (auth) { try { await A.signOut(auth); } catch (e) { notify(fbErr(e), 'error'); } } break;
+      case 'cloud-save': explicit = true; clearTimeout(timer); sync(); break;
+      case 'cloud-open': openDossier(b.dataset.id); break;
+      case 'cloud-del': C.pendingDel = b.dataset.id; window.cloudRender(); break;
+      case 'cloud-del-no': C.pendingDel = null; window.cloudRender(); break;
+      case 'cloud-del-yes': C.pendingDel = null; try { await window.cloudDelete(b.dataset.id); } catch (e) { /* déjà signalé */ } window.cloudRender(); break;
+      case 'copy': {
+        const t = document.getElementById(b.dataset.target); if (!t) break;
+        try { await navigator.clipboard.writeText(t.textContent); }
+        catch (e) { const r = document.createRange(); r.selectNodeContents(t); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { document.execCommand('copy'); } catch (e2) { /* sélection laissée à l’utilisateur */ } }
+        const old = b.textContent; b.textContent = 'Copié ✓'; setTimeout(() => { b.textContent = old; }, 1800);
+        break;
+      }
+    }
+  };
+  document.addEventListener('input', e => { if (e.target.id === 'cloudSearch') window.cloudRender(); });
+  window.addEventListener('online', () => { if (C.uid) schedule(); });
+  window.addEventListener('offline', () => { if (C.uid) setSync('offline'); });
+
+  /* ---------- Connexion ---------- */
+  function showLogin(msg, local) {
+    $('#lgLoading').hidden = true;
+    if (msg) { const m = $('#lgMsg'); m.textContent = msg; m.hidden = false; }
+    $('#lgLocal').hidden = !local;
+  }
+  function startSession(user) {
+    C.uid = user.uid; C.first = false; C.docs = [];
+    document.body.classList.remove('localmode'); document.body.classList.add('authed');
+    $('#userEmail').textContent = user.email || '';
+    $('#privacyTxt').innerHTML = '🔒 <b>Vos dossiers sont enregistrés dans votre espace Firebase privé.</b> Accès réservé à votre compte ; les PDF sont générés dans votre navigateur.';
+    cloudHook = schedule;
+    showView('work'); setSync('dirty');
+    unsub = F.onSnapshot(F.query(F.collection(db, 'dossiers'), F.where('ownerUid', '==', user.uid)), snap => {
+      C.docs = snap.docs.map(x => ({ id: x.id, ...x.data({ serverTimestamps: 'estimate' }) }));
+      snap.docChanges().forEach(ch => { if (ch.type === 'removed') purge(ch.doc.id); });
+      const wasFirst = C.first; C.first = true;
+      window.cloudRender();
+      if (!wasFirst) schedule();
+    }, e => { setSync('error', fbErr(e)); notify('Lecture des dossiers impossible : ' + fbErr(e), 'error'); });
+  }
+  function endSession() {
+    if (unsub) { unsub(); unsub = null; }
+    clearTimeout(timer);
+    const was = C.uid; C.uid = null; C.docs = []; C.first = false; cloudHook = null;
+    document.body.classList.remove('authed');
+    if (was) { resetPage(); showView('work'); step = 1; goStep(1); }
+    $('#lgPwd').value = '';
+    $('#lgLoading').hidden = true; $('#lgForm').hidden = false;
+  }
+  async function init() {
+    if (!cfgOk) { showLogin('Firebase n’est pas encore configuré : remplacez les valeurs de firebaseConfig en haut du fichier (voir l’onglet Aide une fois dans l’application). Vous pouvez en attendant utiliser le mode local.', true); return; }
+    try {
+      const [a, au, fs] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(`${SDK}firebase-${n}.js`)));
+      F = fs; A = au;
+      app = a.initializeApp(firebaseConfig);
+      auth = A.getAuth(app);
+      try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+      catch (e) { db = F.getFirestore(app); }
+    } catch (e) {
+      showLogin('Impossible de charger Firebase (connexion internet requise, ou configuration invalide). Mode local disponible.', true); return;
+    }
+    $('#lgForm').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const err = $('#lgErr'); err.hidden = true;
+      const email = $('#lgEmail').value.trim(), pwd = $('#lgPwd').value;
+      if (!email || !pwd) { err.textContent = 'Saisissez votre e-mail et votre mot de passe.'; err.hidden = false; return; }
+      const btn = $('#lgBtn'); btn.disabled = true; btn.textContent = 'Connexion…';
+      try { await A.signInWithEmailAndPassword(auth, email, pwd); }
+      catch (e) { err.textContent = fbErr(e); err.hidden = false; }
+      finally { btn.disabled = false; btn.textContent = 'Se connecter'; }
+    });
+    A.onAuthStateChanged(auth, user => { if (user) startSession(user); else endSession(); }, e => showLogin(fbErr(e), true));
+  }
+  init();
+})();
+</script>
+</body>
+</html>
