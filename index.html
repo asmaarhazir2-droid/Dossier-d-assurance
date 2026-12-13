@@ -424,6 +424,7 @@ const REF_RE = /\b(?:[Dd][Aa][.\- \t]?\d{2}[.\- \t]?\d{5,6}|[Mm]\d{2}[ .]?\d{2}[
 const PHONE_RE = /(?:\+?212|\b0)[\s.-]?[567](?:[\s.-]?\d){8}(?!\d)/;
 const PLATE_RE = /(?:^|[^\d])(\d{1,6})\s*[-–—]?\s*([A-Za-z])\s*[-–—]?\s*(\d{1,2})(?!\d)/;
 const WW_RE = /\bWW\s?-?\s?(\d{3,6})\b/i;
+const PLATE_LABEL_RE = /(?:num[eé]ro|n\s*[°ºo.])\s*d\s*['’]\s*immatriculation\s*[:：\-]?\s*/i;
 const BRANDS = /\b(renault|peugeot|citro[eë]n|dacia|hyundai|kia|toyota|fiat|ford|volkswagen|vw|mercedes|bmw|audi|opel|nissan|seat|skoda|suzuki|mazda|honda|chevrolet|jeep|mitsubishi|isuzu|iveco|land ?rover|volvo|ssangyong|tesla|chery|geely|byd|jac|haval|yamaha|piaggio)\b/i;
 
 function normRef(r) {
@@ -488,6 +489,17 @@ function parseMessage(raw) {
   // immatriculation
   let plateLine = -1, plateStr = '';
   for (let i = 0; i < cand.length; i++) {
+    const label = cand[i].match(PLATE_LABEL_RE);
+    if (!label) continue;
+    const value = cand[i].slice(label.index + label[0].length);
+    const m = value.match(PLATE_RE), ww = value.match(WW_RE);
+    if (m || ww) {
+      d.plate = m ? `${m[1]}-${m[2].toUpperCase()}-${m[3]}` : 'WW' + ww[1];
+      plateLine = i; plateStr = m ? m[0].replace(/^\D/, '') : ww[0];
+      break;
+    }
+  }
+  for (let i = 0; !d.plate && i < cand.length; i++) {
     const m = cand[i].match(PLATE_RE);
     if (m) { d.plate = `${m[1]}-${m[2].toUpperCase()}-${m[3]}`; plateLine = i; plateStr = m[0].replace(/^\D/, ''); break; }
   }
@@ -500,7 +512,7 @@ function parseMessage(raw) {
   // véhicule
   const clean = s => s.replace(/\S*\d{3,}\S*/g, ' ').replace(/[|,;:()]/g, ' ').replace(/\s+/g, ' ').trim();
   if (plateLine >= 0) {
-    const rem = clean(cand[plateLine].replace(plateStr, ' '));
+    const rem = clean(cand[plateLine].replace(plateStr, ' ').replace(PLATE_LABEL_RE, ' '));
     if (/[A-Za-zÀ-ÿ]{3,}/.test(rem)) d.vehicle = rem;
   }
   if (!d.vehicle) {
