@@ -296,7 +296,7 @@ service cloud.firestore {
   <!-- 3. RAPPROCHEMENT -->
   <section class="zone" aria-labelledby="h3z" id="zone-dossiers" data-step="3" hidden>
     <h2 id="h3z"><span class="num">3</span> Étape 3 sur 4 — Rapprochement photos ↔ dossiers</h2>
-    <p class="hint">Cliquez sur « Lancer l’OCR » : chaque photo est rattachée au dossier correspondant grâce à l’immatriculation. Les lettres arabes sont converties selon leur équivalent latin (ex. و → E, ص → C). Si nécessaire, une seconde lecture en arabe analyse des zones agrandies : elle peut prendre plus de temps et nécessite une connexion au premier chargement. Les correspondances ambiguës ou proches restent à confirmer dans la liste.</p>
+    <p class="hint">Cliquez sur « Lancer l’OCR » : l’immatriculation est recherchée près du libellé « Numéro d’immatriculation », « N° d’immatriculation » ou « رقم التسجيل ». Les lettres arabes sont converties selon leur équivalent latin (ex. و → E, ص → C). Si nécessaire, une seconde lecture en arabe analyse des zones agrandies : elle peut prendre plus de temps et nécessite une connexion au premier chargement. Les correspondances ambiguës ou proches restent à confirmer dans la liste.</p>
     <div class="toolbar">
       <button class="btn-accent" data-action="ocr" id="btnOcr" type="button">Lancer l’OCR et rapprocher</button>
       <button class="btn-ghost" data-action="cancel-ocr" id="btnCancel" type="button" hidden>Arrêter</button>
@@ -424,7 +424,7 @@ const REF_RE = /\b(?:[Dd][Aa][.\- \t]?\d{2}[.\- \t]?\d{5,6}|[Mm]\d{2}[ .]?\d{2}[
 const PHONE_RE = /(?:\+?212|\b0)[\s.-]?[567](?:[\s.-]?\d){8}(?!\d)/;
 const PLATE_RE = /(?:^|[^\d])(\d{1,6})\s*[-–—]?\s*([A-Za-z\u0600-\u06FF])\s*[-–—]?\s*(\d{1,2})(?!\d)/;
 const WW_RE = /\bWW\s?-?\s?(\d{3,6})\b/i;
-const PLATE_LABEL_RE = /(?:num[eé]ro|n\s*[°ºo.])\s*d\s*['’]\s*immatriculation\s*[:：\-]?\s*/i;
+const PLATE_LABEL_RE = /(?:(?:num[eé]ro|n\s*[°ºo.])\s*d\s*['’]?\s*i?m{1,3}atriculation|ر?قم\s+التسجيل)[ \t]*[:：\-]?[ \t]*/i;
 const BRANDS = /\b(renault|peugeot|citro[eë]n|dacia|hyundai|kia|toyota|fiat|ford|volkswagen|vw|mercedes|bmw|audi|opel|nissan|seat|skoda|suzuki|mazda|honda|chevrolet|jeep|mitsubishi|isuzu|iveco|land ?rover|volvo|ssangyong|tesla|chery|geely|byd|jac|haval|yamaha|piaggio)\b/i;
 const AR = {
   'أ': 'A', 'إ': 'A', 'آ': 'A', 'ٱ': 'A', 'ا': 'A', 'ب': 'B', 'ج': 'J',
@@ -563,22 +563,35 @@ function textHasKey(c, k) {
          new RegExp(`(^|\\D)0*${k.b}${letter}0*${k.a}(?!\\d)`).test(c);
 }
 function matchTexts(texts) {
-  const comps = [];
-  texts.forEach(t => { const c = compact(t); comps.push(c, c.replace(/O/g, '0')); });
-  const matches = [];
-  for (const d of state.dossiers) {
-    const k = plateKey(d.plate);
-    if (k && comps.some(c => textHasKey(c, k))) matches.push(d);
-  }
   const found = new Set(), detected = [];
-  texts.forEach(t => {
-    const re = /(?:^|\D)(\d{3,6})\s*[-–—|.\/\\]?\s*([A-Z])\s*[-–—|.\/\\]?\s*(\d{1,2})(?!\d)/g;
-    const u = mapAr(t).toUpperCase(); let m;
+  function readPlates(text) {
+    const u = mapAr(text).toUpperCase();
+    const re = /(?:^|[^A-Z0-9])([0-9O]{1,6})\s*[-–—|.\/\\]?\s*([A-Z?:])\s*[-–—|.\/\\]?\s*([0-9O]{1,2})(?![A-Z0-9])/g;
+    let m, count = 0;
     while ((m = re.exec(u))) {
-      const plate = `${m[1]}-${m[2]}-${m[3]}`;
-      found.add(plate);
-      detected.push({ a: String(parseInt(m[1], 10)), L: m[2], b: String(parseInt(m[3], 10)) });
+      const a = m[1].replace(/O/g, '0'), b = m[3].replace(/O/g, '0');
+      if (!/\d/.test(a) || !/\d/.test(b)) continue;
+      const plate = `${a}-${m[2]}-${b}`;
+      found.add(plate); count++;
+      detected.push({ type: 'std', a: String(parseInt(a, 10)), L: m[2], b: String(parseInt(b, 10)) });
     }
+    const ww = u.match(/\bWW\s*-?\s*(\d{3,6})\b/g) || [];
+    ww.forEach(value => { const plate = value.replace(/[\s-]/g, ''); found.add(plate); detected.push(plateKey(plate)); count++; });
+    return count;
+  }
+  texts.forEach(t => {
+    const lines = String(t).normalize('NFKC').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').split(/\r?\n/);
+    lines.forEach((line, i) => {
+      const label = line.match(PLATE_LABEL_RE);
+      if (!label) return;
+      const arabic = /التسجيل/.test(label[0]);
+      const area = arabic ? line : line.slice(label.index + label[0].length);
+      if (!readPlates(area) && lines[i + 1] && !/immatriculation|ant[eé]rieure|التسجيل|السابق/i.test(lines[i + 1])) readPlates(lines[i + 1]);
+    });
+  });
+  const matches = state.dossiers.filter(d => {
+    const k = plateKey(d.plate);
+    return k && detected.some(p => p && p.L !== '?' && p.L !== ':' && textHasKey(p.type === 'ww' ? `WW${p.a}` : `${p.a}${p.L}${p.b}`, k));
   });
   const suggestions = state.dossiers.filter(d => {
     const k = plateKey(d.plate);
@@ -832,15 +845,15 @@ function hideProgress() { $('#progress').classList.remove('show'); }
 function applyMatch(im, res) {
   im.dossierId = null;
   im.uncertain = false;
-  if (res.matches.length === 1) {
+  if (res.matches.length === 1 && res.found.length === 1) {
     im.dossierId = res.matches[0].id;
     im.note = '';
     return;
   }
-  if (res.matches.length > 1) {
+  if (res.matches.length) {
     im.uncertain = true;
     const candidates = res.matches.slice(0, 3).map(d => `${d.ref || 'Sans référence'}${d.plate ? ' (' + d.plate + ')' : ''}`).join(', ');
-    im.note = `Plusieurs dossiers correspondent${candidates ? ` : ${candidates}` : ''}. Choisissez le bon dossier dans la liste.`;
+    im.note = `Lecture ambiguë${candidates ? ` : ${candidates}` : ''}. Vérifiez la plaque et choisissez le bon dossier dans la liste.`;
     return;
   }
   if (res.suggestions && res.suggestions.length) {
@@ -851,7 +864,7 @@ function applyMatch(im, res) {
   }
   im.note = res.found.length
     ? `Immatriculation lue (${res.found.slice(0, 3).join(', ')}) mais aucun dossier ne correspond. Associez-la manuellement.`
-    : 'Aucune immatriculation trouvée sur cette image, associez-la manuellement.';
+    : 'Aucune immatriculation reconnue près du libellé sur cette image. Vérifiez la photo et associez-la manuellement.';
 }
 async function ocrOne(worker, getArabicWorker, im, onSub) {
   const dec = await decode(im.blob);
