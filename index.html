@@ -296,7 +296,7 @@ service cloud.firestore {
   <!-- 3. RAPPROCHEMENT -->
   <section class="zone" aria-labelledby="h3z" id="zone-dossiers" data-step="3" hidden>
     <h2 id="h3z"><span class="num">3</span> Étape 3 sur 4 — Rapprochement photos ↔ dossiers</h2>
-    <p class="hint">Cliquez sur « Lancer l’OCR » : l’immatriculation est recherchée près du libellé « Numéro d’immatriculation », « N° d’immatriculation » ou « رقم التسجيل ». Les lettres arabes sont converties selon leur équivalent latin (ex. و → E, ص → C). Si nécessaire, une seconde lecture en arabe analyse des zones agrandies : elle peut prendre plus de temps et nécessite une connexion au premier chargement. Les correspondances ambiguës ou proches restent à confirmer dans la liste.</p>
+    <p class="hint">Cliquez sur « Lancer l’OCR » : l’immatriculation est recherchée près du libellé « Numéro d’immatriculation », « N° d’immatriculation » ou « رقم التسجيل ». Les lettres arabes sont converties selon leur équivalent latin (ex. و → E, ص → C). Si nécessaire, une seconde lecture en arabe analyse des zones agrandies : elle peut prendre plus de temps et nécessite une connexion au premier chargement. Une lecture arabe incertaine est rattachée si un seul dossier correspond et signalée pour vérification. Les correspondances ambiguës ou proches restent à confirmer dans la liste.</p>
     <div class="toolbar">
       <button class="btn-accent" data-action="ocr" id="btnOcr" type="button">Lancer l’OCR et rapprocher</button>
       <button class="btn-ghost" data-action="cancel-ocr" id="btnCancel" type="button" hidden>Arrêter</button>
@@ -910,7 +910,7 @@ async function readArabicPlate(worker, canvas, data) {
               ? `${m[3]}-${m[2]}-${m[1]}` : `${m[1]}-${m[2]}-${m[3]}`;
             const reread = matchTexts([`Numéro d'immatriculation ${plate}`]);
             const candidates = reread.matches.filter(d => original.suggestions.includes(d));
-            if (candidates.length === 1) return { letter: m[2], dossier: candidates[0] };
+            if (reread.matches.length === 1 && candidates.length === 1) return { letter: m[2], dossier: candidates[0] };
           }
         }
       } finally {
@@ -953,8 +953,8 @@ async function ocrOne(worker, getArabicWorker, im, onSub) {
         if (reading) {
           im.rot = (im.rot + r) % 360;
           im.ocrTexts = runs.map(run => run.text);
-          im.dossierId = null; im.uncertain = true; im.manual = false; im.ocrDone = true;
-          im.note = `Lettre arabe lue « ${reading.letter} » (équivalent ${AR[reading.letter]}). Dossier possible : ${reading.dossier.ref || 'Sans référence'} (${reading.dossier.plate}). Vérifiez la photo puis choisissez le dossier dans la liste.`;
+          im.dossierId = reading.dossier.id; im.uncertain = true; im.manual = false; im.ocrDone = true;
+          im.note = `Lettre arabe lue « ${reading.letter} » (équivalent ${AR[reading.letter]}). Photo rattachée automatiquement : vérifiez la plaque.`;
           if (!im.kindManual) im.kind = detectKind(full.text);
           makeThumb(im);
           return true;
