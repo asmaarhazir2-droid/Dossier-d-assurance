@@ -296,7 +296,7 @@ service cloud.firestore {
   <!-- 3. RAPPROCHEMENT -->
   <section class="zone" aria-labelledby="h3z" id="zone-dossiers" data-step="3" hidden>
     <h2 id="h3z"><span class="num">3</span> Étape 3 sur 4 — Rapprochement photos ↔ dossiers</h2>
-    <p class="hint">Cliquez sur « Lancer l’OCR » : chaque photo est rattachée au dossier correspondant grâce à l’immatriculation. Les lettres arabes sont converties selon leur équivalent latin (ex. و → E, ص → C). Vérifiez ensuite le résultat et corrigez à la main si besoin.</p>
+    <p class="hint">Cliquez sur « Lancer l’OCR » : chaque photo est rattachée au dossier correspondant grâce à l’immatriculation. Les lettres arabes sont converties selon leur équivalent latin (ex. و → E, ص → C). Les correspondances ambiguës ou proches restent à confirmer dans la liste.</p>
     <div class="toolbar">
       <button class="btn-accent" data-action="ocr" id="btnOcr" type="button">Lancer l’OCR et rapprocher</button>
       <button class="btn-ghost" data-action="cancel-ocr" id="btnCancel" type="button" hidden>Arrêter</button>
@@ -565,13 +565,26 @@ function matchTexts(texts) {
     const k = plateKey(d.plate);
     if (k && comps.some(c => textHasKey(c, k))) matches.push(d);
   }
-  const found = new Set();
+  const found = new Set(), detected = [];
   texts.forEach(t => {
     const re = /(?:^|\D)(\d{3,6})\s*[-–—|.\/\\]?\s*([A-Z])\s*[-–—|.\/\\]?\s*(\d{1,2})(?!\d)/g;
     const u = mapAr(t).toUpperCase(); let m;
-    while ((m = re.exec(u))) found.add(`${m[1]}-${m[2]}-${m[3]}`);
+    while ((m = re.exec(u))) {
+      const plate = `${m[1]}-${m[2]}-${m[3]}`;
+      found.add(plate);
+      detected.push({ a: String(parseInt(m[1], 10)), L: m[2], b: String(parseInt(m[3], 10)) });
+    }
   });
-  return { matches, found: [...found] };
+  const suggestions = state.dossiers.filter(d => {
+    const k = plateKey(d.plate);
+    if (!k || k.type !== 'std') return false;
+    return detected.some(p => {
+      const sameNumbers = (p.a === k.a && p.b === k.b) || (p.a === k.b && p.b === k.a);
+      const sameLetter = p.L === k.L || ((p.L === 'E' || p.L === 'W') && (k.L === 'E' || k.L === 'W'));
+      return sameNumbers && !sameLetter;
+    });
+  });
+  return { matches, found: [...found], suggestions };
 }
 function detectKind(text) {
   const u = String(text).toUpperCase();
@@ -812,16 +825,28 @@ function hideProgress() { $('#progress').classList.remove('show'); }
 
 /* ====================== OCR & rapprochement ====================== */
 function applyMatch(im, res) {
-  if (res.matches.length) {
+  im.dossierId = null;
+  im.uncertain = false;
+  if (res.matches.length === 1) {
     im.dossierId = res.matches[0].id;
-    im.uncertain = res.matches.length > 1;
-    im.note = im.uncertain ? 'Plusieurs dossiers ont la même immatriculation : vérifiez le rattachement.' : '';
-  } else {
-    im.dossierId = null; im.uncertain = false;
-    im.note = res.found.length
-      ? `Immatriculation lue (${res.found.slice(0, 3).join(', ')}) mais aucun dossier ne correspond. Associez-la manuellement.`
-      : 'Aucune immatriculation trouvée sur cette image, associez-la manuellement.';
+    im.note = '';
+    return;
   }
+  if (res.matches.length > 1) {
+    im.uncertain = true;
+    const candidates = res.matches.slice(0, 3).map(d => `${d.ref || 'Sans référence'}${d.plate ? ' (' + d.plate + ')' : ''}`).join(', ');
+    im.note = `Plusieurs dossiers correspondent${candidates ? ` : ${candidates}` : ''}. Choisissez le bon dossier dans la liste.`;
+    return;
+  }
+  if (res.suggestions && res.suggestions.length) {
+    im.uncertain = true;
+    const candidates = res.suggestions.slice(0, 3).map(d => `${d.ref || 'Sans référence'}${d.plate ? ' (' + d.plate + ')' : ''}`).join(', ');
+    im.note = `Plaque lue (${res.found.slice(0, 3).join(', ')}), mais la lettre ne correspond pas exactement. Dossiers possibles : ${candidates}. Choisissez le bon dossier dans la liste.`;
+    return;
+  }
+  im.note = res.found.length
+    ? `Immatriculation lue (${res.found.slice(0, 3).join(', ')}) mais aucun dossier ne correspond. Associez-la manuellement.`
+    : 'Aucune immatriculation trouvée sur cette image, associez-la manuellement.';
 }
 async function ocrOne(worker, im, onSub) {
   const dec = await decode(im.blob);
@@ -832,7 +857,7 @@ async function ocrOne(worker, im, onSub) {
       if (cancelFlag) return false;
       const r = order[k];
       onSub(k / order.length, r);
-      const cv = renderRotated(dec.src, dec.w, dec.h, (im.rot + r) % 360, { maxLong: 1800 });
+      const cv = renderRotated(dec.src, dec.w, dec.h, (im.rot + r) % 360, { maxLong: 2200 });
       const { data } = await worker.recognize(cv);
       runs.push({ r, text: data.text || '', conf: data.confidence || 0 });
       const res = matchTexts([data.text || '']);
