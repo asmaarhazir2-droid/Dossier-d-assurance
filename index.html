@@ -866,6 +866,60 @@ function applyMatch(im, res) {
     ? `Immatriculation lue (${res.found.slice(0, 3).join(', ')}) mais aucun dossier ne correspond. Associez-la manuellement.`
     : 'Aucune immatriculation reconnue près du libellé sur cette image. Vérifiez la photo et associez-la manuellement.';
 }
+async function readArabicPlate(worker, canvas, data) {
+  for (const block of data.blocks || []) for (const paragraph of block.paragraphs || []) for (const line of paragraph.lines || []) {
+    if (!PLATE_LABEL_RE.test(line.text)) continue;
+    for (const word of line.words || []) {
+      const original = matchTexts([`Numéro d'immatriculation ${word.text}`]);
+      if (!original.suggestions.length) continue;
+      const box = word.bbox, width = box.x1 - box.x0, height = box.y1 - box.y0;
+      if (width <= 0 || height <= 0) continue;
+      const margin = Math.round(width * 0.11);
+      const x = Math.max(0, box.x0 - margin);
+      const y = Math.max(0, box.y0 - Math.round(height * 0.75));
+      const w = Math.min(canvas.width - x, box.x1 + margin - x);
+      const h = Math.min(canvas.height - y, box.y1 - y);
+      if (w <= 0 || h <= 0 || w > 500 || h > 200) continue;
+      const crop = document.createElement('canvas');
+      crop.width = w * 4 + 40; crop.height = h * 4 + 40;
+      const ctx = crop.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, crop.width, crop.height);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(canvas, x, y, w, h, 20, 20, w * 4, h * 4);
+      const originalPixels = ctx.getImageData(0, 0, crop.width, crop.height);
+      await worker.setParameters({ tessedit_pageseg_mode: '7' });
+      try {
+        for (const threshold of [165, 180]) {
+          if (cancelFlag) return null;
+          const pixels = ctx.createImageData(crop.width, crop.height);
+          pixels.data.set(originalPixels.data);
+          for (let i = 0; i < pixels.data.length; i += 4) {
+            const r = pixels.data[i], g = pixels.data[i + 1], b = pixels.data[i + 2];
+            const value = (g > r * 1.35 && g > b * 1.2) || (r + g + b) / 3 >= threshold ? 255 : 0;
+            pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = value;
+          }
+          ctx.putImageData(pixels, 0, 0);
+          const { data: result } = await worker.recognize(crop);
+          const text = (result.text || '').normalize('NFKC').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+            .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, c => String(c.charCodeAt(0) - (c.charCodeAt(0) < 0x6f0 ? 0x660 : 0x6f0)));
+          const re = /(\d{1,6})\s*[-–—|.\/\\]?\s*([أإآاٱبجدهوطيىئكکلمنصفرس])\s*[-–—|.\/\\]?\s*(\d{1,6})/g;
+          let m;
+          while ((m = re.exec(text))) {
+            if (!AR[m[2]]) continue;
+            const plate = m[1].length <= 2 && m[3].length >= 3
+              ? `${m[3]}-${m[2]}-${m[1]}` : `${m[1]}-${m[2]}-${m[3]}`;
+            const reread = matchTexts([`Numéro d'immatriculation ${plate}`]);
+            const candidates = reread.matches.filter(d => original.suggestions.includes(d));
+            if (candidates.length === 1) return { letter: m[2], dossier: candidates[0] };
+          }
+        }
+      } finally {
+        await worker.setParameters({ tessedit_pageseg_mode: '3' });
+      }
+    }
+  }
+  return null;
+}
 async function ocrOne(worker, getArabicWorker, im, onSub) {
   const dec = await decode(im.blob);
   try {
@@ -886,8 +940,25 @@ async function ocrOne(worker, getArabicWorker, im, onSub) {
       const arabicWorker = await getArabicWorker();
       const fractions = [[0, 0], [0.4, 0], [0, 0.4], [0.4, 0.4]];
       for (let k = 0; k < order.length && !matched; k++) {
+        if (cancelFlag) return false;
         const r = order[k];
         const cv = renderRotated(dec.src, dec.w, dec.h, (im.rot + r) % 360, { maxLong: 2200 });
+        onSub((4 + k * 4) / 20, `lecture arabe, rotation ${r}°`);
+        const { data: full } = await arabicWorker.recognize(cv, {}, { text: true, blocks: true });
+        runs.push({ r, text: full.text || '', conf: full.confidence || 0 });
+        const fullMatch = matchTexts([full.text || '']);
+        if (fullMatch.matches.length) { matched = { r, res: fullMatch }; break; }
+        const reading = await readArabicPlate(arabicWorker, cv, full);
+        if (cancelFlag) return false;
+        if (reading) {
+          im.rot = (im.rot + r) % 360;
+          im.ocrTexts = runs.map(run => run.text);
+          im.dossierId = null; im.uncertain = true; im.manual = false; im.ocrDone = true;
+          im.note = `Lettre arabe lue « ${reading.letter} » (équivalent ${AR[reading.letter]}). Dossier possible : ${reading.dossier.ref || 'Sans référence'} (${reading.dossier.plate}). Vérifiez la photo puis choisissez le dossier dans la liste.`;
+          if (!im.kindManual) im.kind = detectKind(full.text);
+          makeThumb(im);
+          return true;
+        }
         for (let j = 0; j < fractions.length; j++) {
           if (cancelFlag) return false;
           onSub((4 + k * 4 + j) / 20, `lecture arabe, rotation ${r}°`);
@@ -946,7 +1017,7 @@ async function runOcr() {
     const getArabicWorker = async () => {
       if (!arabicWorker) {
         setProgress(0, 'Chargement du moteur OCR arabe…');
-        arabicWorker = await Tesseract.createWorker(['fra', 'eng', 'ara'], 1);
+        arabicWorker = await Tesseract.createWorker(['ara', 'eng', 'fra'], 1);
       }
       return arabicWorker;
     };
