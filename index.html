@@ -296,7 +296,7 @@ service cloud.firestore {
   <!-- 3. RAPPROCHEMENT -->
   <section class="zone" aria-labelledby="h3z" id="zone-dossiers" data-step="3" hidden>
     <h2 id="h3z"><span class="num">3</span> Étape 3 sur 4 — Rapprochement photos ↔ dossiers</h2>
-    <p class="hint">Cliquez sur « Lancer l’OCR » : chaque photo est rattachée au dossier correspondant grâce à l’immatriculation. Les lettres arabes sont converties selon leur équivalent latin (ex. و → E, ص → C). Les correspondances ambiguës ou proches restent à confirmer dans la liste.</p>
+    <p class="hint">Cliquez sur « Lancer l’OCR » : chaque photo est rattachée au dossier correspondant grâce à l’immatriculation. Les lettres arabes sont converties selon leur équivalent latin (ex. و → E, ص → C). Si nécessaire, une seconde lecture en arabe analyse des zones agrandies : elle peut prendre plus de temps et nécessite une connexion au premier chargement. Les correspondances ambiguës ou proches restent à confirmer dans la liste.</p>
     <div class="toolbar">
       <button class="btn-accent" data-action="ocr" id="btnOcr" type="button">Lancer l’OCR et rapprocher</button>
       <button class="btn-ghost" data-action="cancel-ocr" id="btnCancel" type="button" hidden>Arrêter</button>
@@ -432,7 +432,12 @@ const AR = {
   'ئ': 'Y', 'ك': 'K', 'ک': 'K', 'ل': 'L', 'م': 'M', 'ن': 'N',
   'ص': 'C', 'ف': 'F', 'ر': 'R', 'س': 'S'
 };
-const mapAr = s => String(s).replace(/[\u0600-\u06FF]/g, c => AR[c] || ' ');
+const mapAr = s => String(s).normalize('NFKC').replace(/[\u0600-\u06FF]/g, c => {
+  const code = c.charCodeAt(0);
+  if (code >= 0x660 && code <= 0x669) return String(code - 0x660);
+  if (code >= 0x6f0 && code <= 0x6f9) return String(code - 0x6f0);
+  return AR[c] || ' ';
+});
 
 function normRef(r) {
   r = r.trim().replace(/\s+/g, ' ');
@@ -848,7 +853,7 @@ function applyMatch(im, res) {
     ? `Immatriculation lue (${res.found.slice(0, 3).join(', ')}) mais aucun dossier ne correspond. Associez-la manuellement.`
     : 'Aucune immatriculation trouvée sur cette image, associez-la manuellement.';
 }
-async function ocrOne(worker, im, onSub) {
+async function ocrOne(worker, getArabicWorker, im, onSub) {
   const dec = await decode(im.blob);
   try {
     const order = dec.h > dec.w ? [90, 270, 0, 180] : [0, 180, 90, 270];
@@ -856,12 +861,39 @@ async function ocrOne(worker, im, onSub) {
     for (let k = 0; k < order.length; k++) {
       if (cancelFlag) return false;
       const r = order[k];
-      onSub(k / order.length, r);
+      onSub(k / 20, `rotation ${r}°`);
       const cv = renderRotated(dec.src, dec.w, dec.h, (im.rot + r) % 360, { maxLong: 2200 });
       const { data } = await worker.recognize(cv);
       runs.push({ r, text: data.text || '', conf: data.confidence || 0 });
       const res = matchTexts([data.text || '']);
       if (res.matches.length) { matched = { r, res }; break; }
+    }
+    if (!matched) {
+      if (cancelFlag) return false;
+      const arabicWorker = await getArabicWorker();
+      const fractions = [[0, 0], [0.4, 0], [0, 0.4], [0.4, 0.4]];
+      for (let k = 0; k < order.length && !matched; k++) {
+        const r = order[k];
+        const cv = renderRotated(dec.src, dec.w, dec.h, (im.rot + r) % 360, { maxLong: 2200 });
+        for (let j = 0; j < fractions.length; j++) {
+          if (cancelFlag) return false;
+          onSub((4 + k * 4 + j) / 20, `lecture arabe, rotation ${r}°`);
+          const [left, top] = fractions[j];
+          const x = Math.round(cv.width * left), y = Math.round(cv.height * top);
+          const w = Math.min(cv.width - x, Math.ceil(cv.width * 0.6));
+          const h = Math.min(cv.height - y, Math.ceil(cv.height * 0.6));
+          const scale = Math.min(2, 2200 / Math.max(w, h));
+          const crop = document.createElement('canvas');
+          crop.width = Math.max(1, Math.round(w * scale)); crop.height = Math.max(1, Math.round(h * scale));
+          const ctx = crop.getContext('2d');
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(cv, x, y, w, h, 0, 0, crop.width, crop.height);
+          const { data } = await arabicWorker.recognize(crop);
+          runs.push({ r, text: data.text || '', conf: data.confidence || 0 });
+          const res = matchTexts([data.text || '']);
+          if (res.matches.length) { matched = { r, res }; break; }
+        }
+      }
     }
     if (matched) {
       const run = runs[runs.length - 1];
@@ -887,22 +919,29 @@ async function runOcr() {
   if (!window.Tesseract) { notify('Le moteur OCR n’a pas pu être chargé (connexion internet requise au premier chargement de la page). Le rapprochement manuel reste possible.', 'error'); return; }
   if (!state.images.length) { notify('Importez d’abord des photos (zone 2).', 'error'); return; }
   if (!state.dossiers.length) { notify('Ajoutez d’abord des messages (zone 1).', 'error'); return; }
-  const todo = state.images.filter(i => !i.ocrDone);
+  const todo = state.images.filter(i => !i.ocrDone || (!i.dossierId && !i.manual));
   if (!todo.length) { notify('Toutes les photos ont déjà été analysées. Utilisez « Rapprocher à nouveau » après avoir corrigé les immatriculations.', 'info'); return; }
   busy = true; cancelFlag = false;
   $('#btnOcr').disabled = true; $('#btnCancel').hidden = false;
   clearNotice();
-  let worker, done = 0;
+  let worker, arabicWorker, done = 0;
   try {
     setProgress(0, 'Chargement du moteur OCR…');
     worker = await Tesseract.createWorker(['fra', 'eng'], 1, {
       logger: m => { if (m.status && /loading|initializ/i.test(m.status)) setProgress(0, `Chargement du moteur OCR… ${Math.round((m.progress || 0) * 100)} %`); }
     });
+    const getArabicWorker = async () => {
+      if (!arabicWorker) {
+        setProgress(0, 'Chargement du moteur OCR arabe…');
+        arabicWorker = await Tesseract.createWorker(['fra', 'eng', 'ara'], 1);
+      }
+      return arabicWorker;
+    };
     for (let n = 0; n < todo.length; n++) {
       if (cancelFlag) break;
       const im = todo[n], label = `Image ${n + 1}/${todo.length}`;
       setProgress(n / todo.length, `${label} — ${im.name}`);
-      const ok = await ocrOne(worker, im, (sub, r) => setProgress((n + sub) / todo.length, `${label} — ${im.name} (test rotation ${r}°)`));
+      const ok = await ocrOne(worker, getArabicWorker, im, (sub, detail) => setProgress((n + sub) / todo.length, `${label} — ${im.name} (${detail})`));
       if (ok) done++;
       renderImages();
     }
@@ -911,6 +950,7 @@ async function runOcr() {
   } catch (e) {
     notify('Erreur pendant l’OCR : ' + (e && e.message ? e.message : e) + '. Vous pouvez rattacher les images manuellement.', 'error');
   } finally {
+    if (arabicWorker) { try { await arabicWorker.terminate(); } catch (e) { /* ignoré */ } }
     if (worker) { try { await worker.terminate(); } catch (e) { /* ignoré */ } }
     busy = false; $('#btnOcr').disabled = false; $('#btnCancel').hidden = true; hideProgress(); renderImages();
   }
